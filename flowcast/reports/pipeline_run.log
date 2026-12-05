@@ -79,3 +79,484 @@ WARNING:ingest:congestion_level: 26883 missing (15.1%)
 INFO:ingest:Loaded traffic_sensor_log.csv: 178468 rows, 25 road segments
 INFO:ingest:Ingestion complete � calendar=151 rows, weather=10872 rows, traffic=178468 rows
 --- ingest: ok in 1.5s
+
+==============================================================================
+Run started 2026-12-05 16:44:08  python=S:\flowcast_\Flowcast-Ai_Driven_Traffic_Analytic_Platform-\flowcast\.venv\Scripts\python.exe
+
+--- clean: src/clean.py 
+WARNING:ingest:traffic_sensor_log.csv: 1767 key-level duplicate rows (road_id+date+time)
+WARNING:ingest:Rule-based outliers � negative volume: 241, speed>200: 237, occupancy>100: 234
+WARNING:ingest:traffic_volume: 4387 missing (2.5%)
+WARNING:ingest:avg_speed: 4382 missing (2.5%)
+WARNING:ingest:occupancy: 4383 missing (2.5%)
+WARNING:ingest:congestion_level: 26883 missing (15.1%)
+INFO:ingest:Loaded traffic_sensor_log.csv: 178468 rows, 25 road segments
+INFO:ingest:weather_observations.csv: 167 missing temperature, 111 missing visibility
+INFO:ingest:weather_condition has 13 distinct raw values (needs harmonising in clean.py): ['CLEAR', 'Clear', 'Cloudy', 'FOG', 'Fog', 'Overcast', 'RAIN', 'Rain', 'clear', 'cloudy', 'foggy', 'rain ', 'rainy']
+INFO:ingest:Loaded weather_observations.csv: 10872 rows, stations: ['WS-CENTRAL', 'WS-NORTH', 'WS-SOUTH']
+INFO:ingest:Loaded calendar_events.csv: 151 rows, 2025-01-01 to 2025-05-31
+INFO:clean:Deduplication: removed 1767 rows (178468 -> 176701)
+INFO:clean:Nulled impossible values � traffic_volume: 239, avg_speed: 236, occupancy: 229
+INFO:clean:traffic_volume | congestion_level=Free-flow: bounds [-103.0, 593.0], 0 outliers flagged
+INFO:clean:traffic_volume | congestion_level=Heavy: bounds [353.0, 1337.0], 0 outliers flagged
+INFO:clean:traffic_volume | congestion_level=Moderate: bounds [196.0, 980.0], 0 outliers flagged
+INFO:clean:traffic_volume | congestion_level=Severe: bounds [435.5, 1647.5], 53 outliers flagged
+INFO:clean:traffic_volume: 53 total outliers flagged across all groups
+INFO:clean:avg_speed | congestion_level=Free-flow: bounds [35.7, 62.9], 522 outliers flagged
+INFO:clean:avg_speed | congestion_level=Heavy: bounds [14.7, 35.0], 0 outliers flagged
+INFO:clean:avg_speed | congestion_level=Moderate: bounds [23.2, 51.2], 5 outliers flagged
+INFO:clean:avg_speed | congestion_level=Severe: bounds [-1.1, 27.7], 0 outliers flagged
+INFO:clean:avg_speed: 527 total outliers flagged across all groups
+INFO:clean:occupancy | congestion_level=Free-flow: bounds [-7.4, 43.8], 1 outliers flagged
+INFO:clean:occupancy | congestion_level=Heavy: bounds [43.5, 77.9], 52 outliers flagged
+INFO:clean:occupancy | congestion_level=Moderate: bounds [22.7, 62.7], 35 outliers flagged
+INFO:clean:occupancy | congestion_level=Severe: bounds [52.5, 97.3], 254 outliers flagged
+INFO:clean:occupancy: 342 total outliers flagged across all groups
+INFO:clean:traffic_volume: imputed 4587 values (grouped median by road/hour/day)
+INFO:clean:avg_speed: imputed 4579 values (grouped median by road/hour/day)
+INFO:clean:occupancy: imputed 4573 values (grouped median by road/hour/day)
+INFO:clean:Harmonized weather_condition: 3355 values normalized
+INFO:clean:Final categories: ['Clear', 'Cloudy', 'Fog', 'Rain']
+INFO:clean:temperature: imputed 167 values (time interpolation, per station)
+INFO:clean:visibility: imputed 111 values (time interpolation, per station)
+INFO:clean:Parsed vehicle_type_dist: 176701 succeeded, 0 failed/empty
+INFO:clean:Traffic timestamp range: 2025-01-01 00:00:00 to 2025-05-31 23:30:00
+INFO:clean:Weather timestamp range: 2025-01-01 00:00:00 to 2025-05-31 23:00:00
+INFO:clean:Merge: 176701 traffic rows -> 176701 merged rows (should be equal)
+INFO:clean:Rows with no matching weather: 0
+INFO:clean:Rows with no matching calendar: 0
+INFO:clean:Derived congestion_level: filled 26624 values (26624 -> 0 missing)
+INFO:clean:Dropped redundant columns: ['station_id', 'vehicle_type_dist']
+INFO:clean:Saved processed dataset: (176701, 36) -> data/processed/flowcast_clean.parquet
+
+[Check] avg_speed outliers by congestion_level:
+congestion_level
+Free-flow    522
+Moderate       5
+Name: count, dtype: int64
+
+[Check] Total outlier flags per column:
+traffic_volume_is_outlier     53
+avg_speed_is_outlier         527
+occupancy_is_outlier         342
+dtype: int64
+
+[Check] Remaining nulls after imputation (should be 0):
+traffic_volume    0
+avg_speed         0
+occupancy         0
+dtype: int64
+
+[Check] Weather categories after harmonization:
+weather_condition_clean
+Clear     8168
+Cloudy    2202
+Rain       426
+Fog         76
+Name: count, dtype: int64
+
+[Check] Vehicle distribution row sums (should be ~1.0):
+count    176701.000000
+mean          0.999977
+std           0.005772
+min           0.990000
+25%           1.000000
+50%           1.000000
+75%           1.000000
+max           1.010000
+dtype: float64
+
+[Check] Final merged shape: (176701, 38)
+
+[Check] Final congestion_level distribution:
+congestion_level
+Free-flow    108544
+Moderate      42103
+Heavy         16308
+Severe         9746
+Name: count, dtype: int64
+[Check] Remaining congestion_level nulls (should be 0): 0
+
+[Check] Final columns in saved dataset:
+['road_id', 'road_name', 'latitude', 'longitude', 'weather_station_id', 'date', 'time', 'traffic_volume', 'vehicle_count', 'avg_speed', 'occupancy', 'congestion_level', 'travel_time', 'accident_count', 'signal_timing', 'road_capacity', 'traffic_volume_is_outlier', 'avg_speed_is_outlier', 'occupancy_is_outlier', 'hour', 'day_of_week', 'pct_2w', 'pct_car', 'pct_lcv', 'pct_hcv', 'timestamp', 'weather_join_hour', 'weather_condition_clean', 'temperature', 'rainfall', 'visibility', 'public_holiday', 'holiday_name', 'event_flag', 'event_name', 'roadwork_flag']
+--- clean: ok in 3.0s
+
+==============================================================================
+Run started 2026-12-05 16:44:11  python=S:\flowcast_\Flowcast-Ai_Driven_Traffic_Analytic_Platform-\flowcast\.venv\Scripts\python.exe
+
+--- features: src/features.py 
+INFO:features:Loaded flowcast_clean.parquet: (176701, 36)
+INFO:features:Added time features: hour_sin/cos, dow_sin/cos, is_weekend (50288 rows), is_rush_hour (21080 rows)
+INFO:features:traffic_volume_lag_1: 25 nulls (expected at each road's series start)
+INFO:features:traffic_volume_lag_2: 50 nulls (expected at each road's series start)
+INFO:features:traffic_volume_lag_48: 1200 nulls (expected at each road's series start)
+INFO:features:avg_speed_lag_1: 25 nulls (expected at each road's series start)
+INFO:features:avg_speed_lag_2: 50 nulls (expected at each road's series start)
+INFO:features:avg_speed_lag_48: 1200 nulls (expected at each road's series start)
+INFO:features:traffic_volume_rolling_mean_4/traffic_volume_rolling_std_4: 100 nulls (expected at series start)
+INFO:features:traffic_volume_rolling_mean_8/traffic_volume_rolling_std_8: 200 nulls (expected at series start)
+INFO:features:avg_speed_rolling_mean_4/avg_speed_rolling_std_4: 100 nulls (expected at series start)
+INFO:features:avg_speed_rolling_mean_8/avg_speed_rolling_std_8: 200 nulls (expected at series start)
+INFO:features:Added capacity features: v_c_ratio (mean=0.46), capacity_headroom (mean=509.5)
+INFO:features:rain_flag: 6959 rows, low_visibility_flag: 935 rows, temperature_band distribution: {'Mild': 162462, 'Hot': 9710, 'Cold': 4529}
+INFO:features:holiday_peak_interaction: 393 rows, days_to_event range: 0-18
+INFO:features:One-hot encoded: ['weather_Clear', 'weather_Cloudy', 'weather_Fog', 'weather_Rain'], ['temp_Cold', 'temp_Hot', 'temp_Mild'], ['congestion_Free-flow', 'congestion_Heavy', 'congestion_Moderate', 'congestion_Severe']
+INFO:features:Label encoded road_id: 25 unique roads mapped to 0-24
+INFO:features:Verified: days_to_event=0 on confirmed event day 2025-01-13 00:00:00
+INFO:features:Saved feature-engineered dataset: (176701, 75) -> data/processed/flowcast_features.parquet
+
+Final shape: (176701, 75)
+
+Sample of new columns:
+  road_id           timestamp  ...  holiday_peak_interaction  days_to_event
+0  NL-001 2025-01-01 00:00:00  ...                         0             12
+1  NL-001 2025-01-01 00:30:00  ...                         0             12
+2  NL-001 2025-01-01 01:00:00  ...                         0             12
+3  NL-001 2025-01-01 01:30:00  ...                         0             12
+4  NL-001 2025-01-01 02:00:00  ...                         0             12
+
+[5 rows x 11 columns]
+--- features: ok in 5.6s
+
+==============================================================================
+Run started 2026-12-05 16:45:21  python=S:\flowcast_\Flowcast-Ai_Driven_Traffic_Analytic_Platform-\flowcast\.venv\Scripts\python.exe
+
+--- ingest: src/ingest.py 
+INFO:ingest:Loaded calendar_events.csv: 151 rows, 2025-01-01 to 2025-05-31
+INFO:ingest:weather_observations.csv: 167 missing temperature, 111 missing visibility
+INFO:ingest:weather_condition has 13 distinct raw values (needs harmonising in clean.py): ['CLEAR', 'Clear', 'Cloudy', 'FOG', 'Fog', 'Overcast', 'RAIN', 'Rain', 'clear', 'cloudy', 'foggy', 'rain ', 'rainy']
+INFO:ingest:Loaded weather_observations.csv: 10872 rows, stations: ['WS-CENTRAL', 'WS-NORTH', 'WS-SOUTH']
+WARNING:ingest:traffic_sensor_log.csv: 1767 key-level duplicate rows (road_id+date+time)
+WARNING:ingest:Rule-based outliers � negative volume: 241, speed>200: 237, occupancy>100: 234
+WARNING:ingest:traffic_volume: 4387 missing (2.5%)
+WARNING:ingest:avg_speed: 4382 missing (2.5%)
+WARNING:ingest:occupancy: 4383 missing (2.5%)
+WARNING:ingest:congestion_level: 26883 missing (15.1%)
+INFO:ingest:Loaded traffic_sensor_log.csv: 178468 rows, 25 road segments
+INFO:ingest:Ingestion complete � calendar=151 rows, weather=10872 rows, traffic=178468 rows
+--- ingest: ok in 2.0s
+
+--- clean: src/clean.py 
+WARNING:ingest:traffic_sensor_log.csv: 1767 key-level duplicate rows (road_id+date+time)
+WARNING:ingest:Rule-based outliers � negative volume: 241, speed>200: 237, occupancy>100: 234
+WARNING:ingest:traffic_volume: 4387 missing (2.5%)
+WARNING:ingest:avg_speed: 4382 missing (2.5%)
+WARNING:ingest:occupancy: 4383 missing (2.5%)
+WARNING:ingest:congestion_level: 26883 missing (15.1%)
+INFO:ingest:Loaded traffic_sensor_log.csv: 178468 rows, 25 road segments
+INFO:ingest:weather_observations.csv: 167 missing temperature, 111 missing visibility
+INFO:ingest:weather_condition has 13 distinct raw values (needs harmonising in clean.py): ['CLEAR', 'Clear', 'Cloudy', 'FOG', 'Fog', 'Overcast', 'RAIN', 'Rain', 'clear', 'cloudy', 'foggy', 'rain ', 'rainy']
+INFO:ingest:Loaded weather_observations.csv: 10872 rows, stations: ['WS-CENTRAL', 'WS-NORTH', 'WS-SOUTH']
+INFO:ingest:Loaded calendar_events.csv: 151 rows, 2025-01-01 to 2025-05-31
+INFO:clean:Deduplication: removed 1767 rows (178468 -> 176701)
+INFO:clean:Nulled impossible values � traffic_volume: 239, avg_speed: 236, occupancy: 229
+INFO:clean:traffic_volume | congestion_level=Free-flow: bounds [-103.0, 593.0], 0 outliers flagged
+INFO:clean:traffic_volume | congestion_level=Heavy: bounds [353.0, 1337.0], 0 outliers flagged
+INFO:clean:traffic_volume | congestion_level=Moderate: bounds [196.0, 980.0], 0 outliers flagged
+INFO:clean:traffic_volume | congestion_level=Severe: bounds [435.5, 1647.5], 53 outliers flagged
+INFO:clean:traffic_volume: 53 total outliers flagged across all groups
+INFO:clean:avg_speed | congestion_level=Free-flow: bounds [35.7, 62.9], 522 outliers flagged
+INFO:clean:avg_speed | congestion_level=Heavy: bounds [14.7, 35.0], 0 outliers flagged
+INFO:clean:avg_speed | congestion_level=Moderate: bounds [23.2, 51.2], 5 outliers flagged
+INFO:clean:avg_speed | congestion_level=Severe: bounds [-1.1, 27.7], 0 outliers flagged
+INFO:clean:avg_speed: 527 total outliers flagged across all groups
+INFO:clean:occupancy | congestion_level=Free-flow: bounds [-7.4, 43.8], 1 outliers flagged
+INFO:clean:occupancy | congestion_level=Heavy: bounds [43.5, 77.9], 52 outliers flagged
+INFO:clean:occupancy | congestion_level=Moderate: bounds [22.7, 62.7], 35 outliers flagged
+INFO:clean:occupancy | congestion_level=Severe: bounds [52.5, 97.3], 254 outliers flagged
+INFO:clean:occupancy: 342 total outliers flagged across all groups
+INFO:clean:traffic_volume: imputed 4587 values (grouped median by road/hour/day)
+INFO:clean:avg_speed: imputed 4579 values (grouped median by road/hour/day)
+INFO:clean:occupancy: imputed 4573 values (grouped median by road/hour/day)
+INFO:clean:Harmonized weather_condition: 3355 values normalized
+INFO:clean:Final categories: ['Clear', 'Cloudy', 'Fog', 'Rain']
+INFO:clean:temperature: imputed 167 values (time interpolation, per station)
+INFO:clean:visibility: imputed 111 values (time interpolation, per station)
+INFO:clean:Parsed vehicle_type_dist: 176701 succeeded, 0 failed/empty
+INFO:clean:Traffic timestamp range: 2025-01-01 00:00:00 to 2025-05-31 23:30:00
+INFO:clean:Weather timestamp range: 2025-01-01 00:00:00 to 2025-05-31 23:00:00
+INFO:clean:Merge: 176701 traffic rows -> 176701 merged rows (should be equal)
+INFO:clean:Rows with no matching weather: 0
+INFO:clean:Rows with no matching calendar: 0
+INFO:clean:Derived congestion_level: filled 26624 values (26624 -> 0 missing)
+INFO:clean:Dropped redundant columns: ['station_id', 'vehicle_type_dist']
+INFO:clean:Saved processed dataset: (176701, 36) -> data/processed/flowcast_clean.parquet
+
+[Check] avg_speed outliers by congestion_level:
+congestion_level
+Free-flow    522
+Moderate       5
+Name: count, dtype: int64
+
+[Check] Total outlier flags per column:
+traffic_volume_is_outlier     53
+avg_speed_is_outlier         527
+occupancy_is_outlier         342
+dtype: int64
+
+[Check] Remaining nulls after imputation (should be 0):
+traffic_volume    0
+avg_speed         0
+occupancy         0
+dtype: int64
+
+[Check] Weather categories after harmonization:
+weather_condition_clean
+Clear     8168
+Cloudy    2202
+Rain       426
+Fog         76
+Name: count, dtype: int64
+
+[Check] Vehicle distribution row sums (should be ~1.0):
+count    176701.000000
+mean          0.999977
+std           0.005772
+min           0.990000
+25%           1.000000
+50%           1.000000
+75%           1.000000
+max           1.010000
+dtype: float64
+
+[Check] Final merged shape: (176701, 38)
+
+[Check] Final congestion_level distribution:
+congestion_level
+Free-flow    108544
+Moderate      42103
+Heavy         16308
+Severe         9746
+Name: count, dtype: int64
+[Check] Remaining congestion_level nulls (should be 0): 0
+
+[Check] Final columns in saved dataset:
+['road_id', 'road_name', 'latitude', 'longitude', 'weather_station_id', 'date', 'time', 'traffic_volume', 'vehicle_count', 'avg_speed', 'occupancy', 'congestion_level', 'travel_time', 'accident_count', 'signal_timing', 'road_capacity', 'traffic_volume_is_outlier', 'avg_speed_is_outlier', 'occupancy_is_outlier', 'hour', 'day_of_week', 'pct_2w', 'pct_car', 'pct_lcv', 'pct_hcv', 'timestamp', 'weather_join_hour', 'weather_condition_clean', 'temperature', 'rainfall', 'visibility', 'public_holiday', 'holiday_name', 'event_flag', 'event_name', 'roadwork_flag']
+--- clean: ok in 3.7s
+
+--- features: src/features.py 
+INFO:features:Loaded flowcast_clean.parquet: (176701, 36)
+INFO:features:Added time features: hour_sin/cos, dow_sin/cos, is_weekend (50288 rows), is_rush_hour (21080 rows)
+INFO:features:traffic_volume_lag_1: 25 nulls (expected at each road's series start)
+INFO:features:traffic_volume_lag_2: 50 nulls (expected at each road's series start)
+INFO:features:traffic_volume_lag_48: 1200 nulls (expected at each road's series start)
+INFO:features:avg_speed_lag_1: 25 nulls (expected at each road's series start)
+INFO:features:avg_speed_lag_2: 50 nulls (expected at each road's series start)
+INFO:features:avg_speed_lag_48: 1200 nulls (expected at each road's series start)
+INFO:features:traffic_volume_rolling_mean_4/traffic_volume_rolling_std_4: 100 nulls (expected at series start)
+INFO:features:traffic_volume_rolling_mean_8/traffic_volume_rolling_std_8: 200 nulls (expected at series start)
+INFO:features:avg_speed_rolling_mean_4/avg_speed_rolling_std_4: 100 nulls (expected at series start)
+INFO:features:avg_speed_rolling_mean_8/avg_speed_rolling_std_8: 200 nulls (expected at series start)
+INFO:features:Added capacity features: v_c_ratio (mean=0.46), capacity_headroom (mean=509.5)
+INFO:features:rain_flag: 6959 rows, low_visibility_flag: 935 rows, temperature_band distribution: {'Mild': 162462, 'Hot': 9710, 'Cold': 4529}
+INFO:features:holiday_peak_interaction: 393 rows, days_to_event range: 0-18
+INFO:features:One-hot encoded: ['weather_Clear', 'weather_Cloudy', 'weather_Fog', 'weather_Rain'], ['temp_Cold', 'temp_Hot', 'temp_Mild'], ['congestion_Free-flow', 'congestion_Heavy', 'congestion_Moderate', 'congestion_Severe']
+INFO:features:Label encoded road_id: 25 unique roads mapped to 0-24
+INFO:features:Verified: days_to_event=0 on confirmed event day 2025-01-13 00:00:00
+INFO:features:Saved feature-engineered dataset: (176701, 75) -> data/processed/flowcast_features.parquet
+
+Final shape: (176701, 75)
+
+Sample of new columns:
+  road_id           timestamp  ...  holiday_peak_interaction  days_to_event
+0  NL-001 2025-01-01 00:00:00  ...                         0             12
+1  NL-001 2025-01-01 00:30:00  ...                         0             12
+2  NL-001 2025-01-01 01:00:00  ...                         0             12
+3  NL-001 2025-01-01 01:30:00  ...                         0             12
+4  NL-001 2025-01-01 02:00:00  ...                         0             12
+
+[5 rows x 11 columns]
+--- features: ok in 10.1s
+
+--- linear_vol: src/ml_models.py 
+INFO:ml_models:Loaded flowcast_features.parquet: (176701, 75)
+INFO:ml_models:target_volume_next: 25 nulls (expected � one per road, series' last row)
+INFO:ml_models:target_travel_time_next: 25 nulls (expected � one per road, series' last row)
+INFO:ml_models:target_congestion_next: 25 nulls (expected � one per road, series' last row)
+INFO:ml_models:target_accident_next: 25 nulls (expected � one per road, series' last row)
+INFO:ml_models:Dropped 25 rows with no next-window target
+INFO:ml_models:Train: 123691 rows, 2025-01-01 00:00:00 to 2025-04-16 15:30:00
+INFO:ml_models:Val:   26483 rows, 2025-04-16 16:00:00 to 2025-05-09 07:00:00
+INFO:ml_models:Test:  26502 rows, 2025-05-09 07:30:00 to 2025-05-31 23:00:00
+INFO:ml_models:Feature count for target_volume_next: 61
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:Test � RMSE: 77.85, MAE: 55.59, MAPE: 15.19%, R�: 0.9270
+INFO:ml_models:  Iteration 0: cost = 265784.97
+INFO:ml_models:  Iteration 500: cost = 6300.97
+INFO:ml_models:  Iteration 1000: cost = 6120.41
+INFO:ml_models:  Iteration 1500: cost = 6061.14
+INFO:ml_models:  Iteration 2000: cost = 6038.16
+INFO:ml_models:  Iteration 2500: cost = 6027.43
+INFO:ml_models:Test � RMSE: 77.98, MAE: 55.83, MAPE: 15.35%, R�: 0.9268
+INFO:ml_models:Saved train/val/test splits -> data/processed/model_data_volume.pkl
+INFO:ml_models:Test (persistence) � RMSE: 107.40, MAE: 73.38, MAPE: 16.73%, R�: 0.8611
+INFO:ml_models:Feature count for target_travel_time_next: 64
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:Test � RMSE: 1.38, MAE: 0.65, MAPE: 17.12%, R�: 0.7233
+INFO:ml_models:  Iteration 0: cost = 19.42
+INFO:ml_models:  Iteration 500: cost = 1.95
+INFO:ml_models:  Iteration 1000: cost = 1.95
+INFO:ml_models:  Iteration 1500: cost = 1.95
+INFO:ml_models:  Iteration 2000: cost = 1.95
+INFO:ml_models:  Iteration 2500: cost = 1.95
+INFO:ml_models:Test � RMSE: 1.38, MAE: 0.65, MAPE: 17.08%, R�: 0.7233
+INFO:ml_models:Saved train/val/test splits -> data/processed/model_data_travel_time.pkl
+INFO:ml_models:Test (persistence) � RMSE: 1.70, MAE: 0.68, MAPE: 14.11%, R�: 0.5788
+INFO:ml_models:Feature count for target_congestion_next: 64
+INFO:ml_models:Saved train/val/test splits -> data/processed/model_data_congestion.pkl
+INFO:ml_models:Feature count for target_accident_next: 64
+INFO:ml_models:Saved train/val/test splits -> data/processed/model_data_accident.pkl
+INFO:ml_models:Test (majority class) � macro-F1: 0.1876, accuracy: 0.6003
+INFO:ml_models:Test (persistence) � macro-F1: 0.6111, accuracy: 0.7757
+
+============================================================
+TARGET: target_volume_next
+============================================================
+
+=== Linear Regression (sklearn) � target_volume_next ===
+
+=== Linear Regression (from-scratch NumPy) � target_volume_next ===
+
+=== Persistence baseline � target_volume_next ===
+
+============================================================
+TARGET: target_travel_time_next
+============================================================
+
+=== Linear Regression (sklearn) � target_travel_time_next ===
+
+=== Linear Regression (from-scratch NumPy) � target_travel_time_next ===
+
+=== Persistence baseline � target_travel_time_next ===
+
+============================================================
+TARGET: target_congestion_next
+============================================================
+
+train class distribution:
+                        count    pct
+target_congestion_next              
+Free-flow               76515  61.86
+Moderate                29279  23.67
+Heavy                   11137   9.00
+Severe                   6760   5.47
+
+val class distribution:
+                        count    pct
+target_congestion_next              
+Free-flow               16094  60.77
+Moderate                 6421  24.25
+Heavy                    2563   9.68
+Severe                   1405   5.31
+
+test class distribution:
+                        count    pct
+target_congestion_next              
+Free-flow               15910  60.03
+Moderate                 6403  24.16
+Heavy                    2608   9.84
+Severe                   1581   5.97
+
+============================================================
+TARGET: target_accident_next
+============================================================
+
+train class distribution:
+                       count    pct
+target_accident_next               
+0.0                   122535  99.07
+1.0                     1156   0.93
+
+val class distribution:
+                      count    pct
+target_accident_next              
+0.0                   26247  99.11
+1.0                     236   0.89
+
+test class distribution:
+                      count    pct
+target_accident_next              
+0.0                   26242  99.02
+1.0                     260   0.98
+
+=== Baseline: always predict 'Free-flow' (train majority) ===
+           precision  recall      f1  support
+Free-flow     0.6003     1.0  0.7503    15910
+Moderate      0.0000     0.0  0.0000     6403
+Heavy         0.0000     0.0  0.0000     2608
+Severe        0.0000     0.0  0.0000     1581
+Confusion matrix (rows = true, columns = predicted):
+                pred_Free-flow  pred_Moderate  pred_Heavy  pred_Severe
+true_Free-flow           15910              0           0            0
+true_Moderate             6403              0           0            0
+true_Heavy                2608              0           0            0
+true_Severe               1581              0           0            0
+
+=== Baseline: persistence (next = current congestion level) ===
+           precision  recall      f1  support
+Free-flow     0.9207  0.9192  0.9200    15910
+Moderate      0.6436  0.6442  0.6439     6403
+Heavy         0.4002  0.4026  0.4014     2608
+Severe        0.4785  0.4794  0.4790     1581
+Confusion matrix (rows = true, columns = predicted):
+                pred_Free-flow  pred_Moderate  pred_Heavy  pred_Severe
+true_Free-flow           14625           1272          13            0
+true_Moderate             1238           4125         893          147
+true_Heavy                  22            857        1050          679
+true_Severe                  0            155         668          758
+--- linear_vol: ok in 56.2s
+
+--- train_dt_vol: src/train_decision_tree.py 
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:Train � RMSE: 0.00, MAE: 0.00, MAPE: 0.00%, R�: 1.0000
+INFO:ml_models:Test � RMSE: 93.50, MAE: 62.68, MAPE: 14.82%, R�: 0.8947
+INFO:ml_models:max_depth=3, Val � RMSE: 107.02, MAE: 75.71, MAPE: 19.07%, R�: 0.8520
+INFO:ml_models:max_depth=5, Val � RMSE: 86.35, MAE: 59.50, MAPE: 14.46%, R�: 0.9036
+INFO:ml_models:max_depth=8, Val � RMSE: 72.16, MAE: 49.09, MAPE: 11.91%, R�: 0.9327
+INFO:ml_models:max_depth=10, Val � RMSE: 68.65, MAE: 46.42, MAPE: 11.22%, R�: 0.9391
+INFO:ml_models:max_depth=15, Val � RMSE: 78.51, MAE: 50.89, MAPE: 12.07%, R�: 0.9203
+INFO:ml_models:max_depth=None, Val � RMSE: 91.89, MAE: 61.56, MAPE: 14.88%, R�: 0.8909
+INFO:ml_models:Test (final) � RMSE: 71.87, MAE: 48.09, MAPE: 11.50%, R�: 0.9378
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:Test (no traffic_volume) � RMSE: 72.24, MAE: 48.34, MAPE: 11.74%, R�: 0.9371
+Training Decision Tree on: target_volume_next
+Model selection metric (validation): MAPE
+
+=== Decision Tree (unconstrained) ===
+
+--- Unconstrained Tree: Train vs. Test ---
+
+=== Decision Tree � depth tuning (validation set) ===
+
+Selected max_depth=10 (lowest validation MAPE: 11.22)
+
+=== Decision Tree (max_depth=10, final) ===
+PRD MAPE <= 12%: PASS (11.50%)
+
+Top 10 feature importances:
+traffic_volume                  0.903570
+hour_cos                        0.014263
+avg_speed_rolling_mean_4        0.013323
+hour_sin                        0.012216
+road_capacity                   0.009652
+avg_speed_rolling_mean_8        0.008100
+is_rush_hour                    0.007900
+hour                            0.005283
+traffic_volume_lag_1            0.003914
+traffic_volume_rolling_std_8    0.003718
+dtype: float64
+
+=== Decision Tree (max_depth=10, WITHOUT traffic_volume) ===
+
+Comparison: WITH=11.50% MAPE, WITHOUT=11.74% MAPE
+--- train_dt_vol: ok in 21.4s
+
+--- train_rf_vol: src/train_random_forest.py 

@@ -17,38 +17,73 @@ sensor windows, January–May 2025 (~178K raw traffic readings).
 | M1 | Ingestion & Validation | ✅ Complete |
 | M2 | Cleaning & Merging | ✅ Complete |
 | M3 | Feature Engineering | ✅ Complete |
-| M4 | Classical ML Models | ✅ Complete |
-| M5 | Deep Learning (LSTM) | ✅ Complete |
-| M6 | Dashboard | ⏳ Not started |
+| M4 | EDA & Reporting | ✅ Complete |
+| M5 | Classical ML Engine | ✅ Complete |
+| M6 | Deep Learning (LSTM/GRU) | ⏳ Not started |
+| M7 | Dashboard | ⏳ Not started |
+
+### PRD target scoreboard (M5, test set)
+
+| Target | PRD target | Best result | Status |
+|---|---|---|---|
+| Volume (MAPE) | ≤ 12% | 9.98% (XGBoost) | ✅ Met |
+| Congestion (macro-F1) | ≥ 0.80 | 0.7520 (Random Forest, selected) | ❌ Not met |
+| Accident risk (ROC-AUC) | ≥ 0.75 | 0.6288 (XGBoost) | ❌ Not met |
+| Travel time (RMSE) | none set | 1.09 (XGBoost) | n/a |
+
+The two misses are analysed, with evidence, in
+[`reports/model_selection.md`](reports/model_selection.md) and in the M5
+sections below.
 
 ---
 
 ## Getting Started
 
 ### Prerequisites
-- Python 3.10+
+- Python 3.12 or 3.13 recommended. `pyarrow==21.0.0` failed to build on
+  Python 3.15 (no prebuilt wheel). *(TODO: replace with the exact version
+  your `.venv` uses — run `python --version` inside it.)*
 - pip
 
 ### Setup
 ```bash
-git clone https://github.com/SAMARTH-SHARMA3/Flowcast-Ai_Driven_Traffic_Analytic_Platform-/tree
+git clone https://github.com/SAMARTH-SHARMA3/Flowcast-Ai_Driven_Traffic_Analytic_Platform-.git
 cd Flowcast-Ai_Driven_Traffic_Analytic_Platform-/flowcast
-python3 -m venv .venv
-source .venv/bin/activate
+python -m venv .venv
 pip install -r requirements.txt
 ```
+Activate the environment first:
+- Windows (PowerShell): `.venv\Scripts\Activate.ps1`
+- macOS / Linux: `source .venv/bin/activate`
 
-### Running the pipeline so far
+(then run `pip install -r requirements.txt`).
+
+### Running the pipeline
+One command reruns everything, in order (data → models → CV → export):
 ```bash
-# Stage 1: load and validate the 3 raw source tables
-python src/ingest.py
+python run_pipeline.py
+```
+Useful options:
+```bash
+python run_pipeline.py --list                  # show stages
+python run_pipeline.py --dry-run               # print commands only
+python run_pipeline.py --group export          # data | volume | travel_time | congestion | accident | cv | export
+python run_pipeline.py --from train_xgb_vol    # resume from a stage
+python run_pipeline.py --only clean features
+python run_pipeline.py --keep-going            # do not stop at the first failure
+```
+Each stage runs as its own process with the same Python interpreter, and
+all output is appended to `reports/pipeline_run.log`. A failed stage stops
+the run and prints the exact `--from` command to resume.
 
-# Stage 2: clean, merge, and save the analysis-ready dataset
-python src/clean.py
+Individual stages can still be run by hand, for example:
+```bash
+python src/ingest.py     # M1: load and validate the 3 raw source tables
+python src/clean.py      # M2: clean, merge, save the analysis-ready dataset
 ```
 Running `clean.py` produces `data/processed/flowcast_clean.parquet` —
 the single merged, cleaned table (176,701 rows, 33 columns) that all
-later stages (feature engineering, modeling, dashboard) will consume.
+later stages (feature engineering, modeling, dashboard) consume.
 
 ### Data
 Raw source files (not all committed for size reasons — check
@@ -64,7 +99,23 @@ definitions):
 
 ![FlowCast project structure](data/docs/images/project_structure_tree.png)
 
-
+The image above predates M5's classification, CV and export work. Added
+since:
+```
+run_pipeline.py                      one-command rerun
+src/train_decision_tree_clf.py       congestion classifiers
+src/train_random_forest_clf.py
+src/train_xgboost_clf.py
+src/train_svm_clf.py                 linear + RBF SVM
+src/baseline_forecast_then_band.py   forecast volume, then band to congestion
+src/train_accident_clf.py            accident-risk classifiers
+src/cv_stability.py                  forward-chaining time-series CV
+src/export_models.py                 fits winners, saves + reload-checks them
+models/<task>_model.joblib           model + scaler + feature list
+models/<task>_model_card.md          per-model card
+reports/model_selection.md           M5 results and selection write-up
+reports/pipeline_run.log             output of the last run_pipeline.py run
+```
 
 ---
 
@@ -195,7 +246,7 @@ overwritten — only null values were filled.
 
 **Final class distribution:** Free-flow 108,544 (61%) · Moderate 42,103
 (24%) · Heavy 16,308 (9%) · Severe 9,746 (5.5%) — a meaningful class
-imbalance to account for during classification modeling (M4).
+imbalance to account for during classification modeling (M5).
 
 ### Schema Cleanup & Saving
 After merging, two genuinely redundant columns were dropped in a final
@@ -215,9 +266,7 @@ later pipeline stages.
 
 ---
 
-## Roadmap
-- **M3 — Feature Engineering:** 
-
+## M3 — Feature Engineering
 
 Built per PRD Section 10.1's concept-to-application map. All lag and
 rolling features are computed within each road segment in strict time
@@ -254,13 +303,11 @@ event; 0 on the event day itself, verified against a real event date).
 **Categorical encoding:** weather_condition_clean and temperature_band
 one-hot encoded (cheap, no false ordering); road_id label-encoded
 (single integer column, avoids 25 mostly-zero one-hot columns —
-appropriate since M4/M5 will use tree-based models that don't assume
+appropriate since M5 uses tree-based models that don't assume
 numeric ordering between categories).
 
-**Output:** 176,701 rows, 71 columns, saved to
-`data/processed/flowcast_features.parquet`.
-
-
+**Output:** 176,701 rows, 71 columns at first build (75 after the
+post-hoc fix below), saved to `data/processed/flowcast_features.parquet`.
 
 ### Post-Hoc Fix: Weather Imputation Gap
 
@@ -275,8 +322,6 @@ smoothly hour-to-hour rather than following traffic's strong
 time-of-day pattern). Full pipeline re-run and re-verified: 0 nulls
 remain in temperature/visibility, confirmed by validate_final_dataset().
 
-
-
 ### Post-Hoc Fix: congestion_level Not One-Hot Encoded
 
 Discovered while defining M5's feature sets: congestion_level (current
@@ -288,11 +333,7 @@ This is NOT a leakage risk when used as a feature for target_congestion_next
 is legitimate, unlike v_c_ratio/capacity_headroom, which are mathematically
 derived from the current traffic_volume itself). Shape: 71 → 75 columns.
 
-
-
-
-
-
+---
 
 ## M4 — EDA & Reporting
 
@@ -318,10 +359,13 @@ caught by M4's formal validation step, not earlier manual checks.
 — defect log, resolution methods, EDA findings, validated guarantees,
 and known limitations, consolidated across M1–M4.
 
-
-
+---
 
 ## M5 — Classical ML Engine
+
+The full results and selection write-up is in
+[`reports/model_selection.md`](reports/model_selection.md); this section
+records the method and the reasoning as the work progressed.
 
 ### Forecasting Target Construction
 Per PRD 11.1, all 4 targets are FORWARD-LOOKING ("next window"), not
@@ -335,16 +379,34 @@ traffic_volume on row N+1 for the same road; the last row of each
 road's series correctly shows NaN (25 nulls per target = 1 per road,
 expected — these rows are dropped before training).
 
-
-
 ### Time-Based Split
 Per PRD 11.3, split chronologically (never randomly) to respect
 temporal ordering and avoid leaking future information into training:
 Train 70% (2025-01-01 to 2025-04-16, 123,691 rows), Validation 15%
 (2025-04-16 to 2025-05-09, 26,483 rows), Test 15% (2025-05-09 to
 2025-05-31, 26,502 rows). The 25 rows with no next-window target
-(each road's final timestamp) were dropped before splitting.
+(each road's final timestamp) were dropped before splitting. The first
+1,200 training rows lack the 48-step lag and are dropped at modelling
+time (122,491 rows used for fitting).
 
+Leakage guards, applied throughout: chronological split; `shift(1)`
+before every rolling statistic; scalers fit on training rows only;
+hyperparameters tuned on validation only; test scored once per final
+model; seed 42.
+
+### Project Structure Note (M5)
+
+To avoid re-running the full data pipeline on every model experiment,
+M5 is split: `src/ml_models.py` holds shared functions (target
+construction, time-based split, feature selection, scaling, metrics)
+plus a __main__ block that does one-time data prep and saves the
+train/val/test splits to `data/processed/model_data_volume.pkl`.
+Per-model scripts (`src/train_decision_tree.py`,
+`src/train_random_forest.py`, etc.) load this pickle rather than
+reprocessing raw data each run. **Important:** rerun `ml_models.py`
+first if anything upstream (M3 features, targets, split ratios)
+changes, since the per-model scripts depend on the pickle being current.
+`run_pipeline.py` runs the stages in the correct order.
 
 ### Linear Regression Baseline (target_volume_next)
 
@@ -367,7 +429,6 @@ Regression as an "interpretable baseline," with tree-based models
 (Decision Tree, Random Forest, XGBoost) expected to perform better on
 this non-linear, non-normal data (per M4's normality findings).
 
-
 ### Linear Regression — From-Scratch NumPy (Build-it-once rule)
 
 Implemented via batch gradient descent (MSE cost, analytic gradients),
@@ -385,34 +446,6 @@ sklearn's closed-form solution (RMSE 77.85, MAPE 15.19%, R² 0.9270)
 on every metric, confirming the implementation correctly solves the
 same optimization problem via a different method.
 
-
-
-### Decision Tree — Feature Importance Investigation
-
-The tuned tree (max_depth=10) showed traffic_volume at 90.4% feature
-importance — investigated rather than accepted at face value. Retraining
-without traffic_volume caused only a marginal MAPE increase (11.50% →
-11.74%, R² 0.9378 → 0.9371), confirming this is REDUNDANCY, not
-fragility: the removed signal is substitutable via other multicollinear
-features (congestion_Free-flow 59.9% importance, occupancy 8.5%,
-road_capacity 9.0% — consistent with M4's VIF findings). The model is
-robust to losing its top feature, not dependent on it.
-
-
-
-### Project Structure Note (M5)
-
-To avoid re-running the full data pipeline on every model experiment,
-M5 is split: `src/ml_models.py` holds shared functions (target
-construction, time-based split, feature selection, scaling, metrics)
-plus a __main__ block that does one-time data prep and saves the
-train/val/test splits to `data/processed/model_data_volume.pkl`.
-Per-model scripts (`src/train_decision_tree.py`,
-`src/train_random_forest.py`, etc.) load this pickle rather than
-reprocessing raw data each run. **Important:** rerun `ml_models.py`
-first if anything upstream (M3 features, targets, split ratios)
-changes, since the per-model scripts depend on the pickle being current.
-
 ### Decision Tree
 
 Unconstrained tree overfit severely (train RMSE 0.00/R² 1.0, test
@@ -424,12 +457,15 @@ U-curve (too shallow underfits, too deep overfits).
 **Final (test):** RMSE 71.87, MAE 48.09, **MAPE 11.50%** (PRD target
 ≤12%: **PASS** — first model to meet it), R² 0.9378.
 
-Feature importance showed traffic_volume at 90.4% — investigated
-rather than accepted at face value. Retraining without it caused only
-a marginal MAPE increase (11.50%→11.74%), confirming this reflects
-REDUNDANCY (substitutable via congestion_Free-flow, occupancy,
-road_capacity — all flagged as multicollinear with traffic_volume in
-M4's VIF analysis), not fragile over-reliance on one feature.
+**Feature importance investigation.** The tuned tree (max_depth=10)
+showed traffic_volume at 90.4% feature importance — investigated
+rather than accepted at face value. Retraining without traffic_volume
+caused only a marginal MAPE increase (11.50% → 11.74%, R² 0.9378 →
+0.9371), confirming this is REDUNDANCY, not fragility: the removed
+signal is substitutable via other multicollinear features
+(congestion_Free-flow 59.9% importance, occupancy 8.5%, road_capacity
+9.0% — consistent with M4's VIF findings). The model is robust to
+losing its top feature, not dependent on it.
 
 ### Random Forest
 
@@ -443,18 +479,6 @@ core mechanism bagging is designed to exploit.
 **Final (test):** RMSE 63.45, MAE 42.65, **MAPE 10.19%** (PRD target:
 **PASS**), R² 0.9515 — best regression result so far, beating Decision
 Tree and both Linear Regression variants on every metric.
-
-### Scoreboard So Far (target_volume_next, test set)
-
-| Model | RMSE | MAE | MAPE | R² | PRD Target (≤12%) |
-|---|---|---|---|---|---|
-| Linear Regression (sklearn) | 77.85 | 55.59 | 15.19% | 0.9270 | FAIL |
-| Linear Regression (NumPy scratch) | 77.98 | 55.83 | 15.35% | 0.9268 | FAIL |
-| Decision Tree (depth=10) | 71.87 | 48.09 | 11.50% | 0.9378 | PASS |
-| Random Forest (200, None) | 63.45 | 42.65 | **10.19%** | **0.9515** | PASS |
-
-
-
 
 ### XGBoost
 
@@ -484,18 +508,6 @@ trees are forced to extract signal from the engineered features
 (rush-hour flags, rolling stats, calendar effects) — a concrete
 demonstration that M3's feature engineering work pays off.
 
-### Scoreboard So Far (target_volume_next, test set)
-
-| Model | RMSE | MAE | MAPE | R² | PRD Target (≤12%) |
-|---|---|---|---|---|---|
-| Linear Regression (sklearn) | 77.85 | 55.59 | 15.19% | 0.9270 | FAIL |
-| Linear Regression (NumPy scratch) | 77.98 | 55.83 | 15.35% | 0.9268 | FAIL |
-| Decision Tree (depth=10) | 71.87 | 48.09 | 11.50% | 0.9378 | PASS |
-| Random Forest (200, None) | 63.45 | 42.65 | 10.19% | 0.9515 | PASS |
-| XGBoost (depth=8, lr=0.1) | 61.99 | 41.81 | **9.98%** | **0.9537** | PASS |
-
-
-
 ### Travel Time (target_travel_time_next)
 
 Same four models and protocol as volume: hyperparameters selected on
@@ -514,27 +526,44 @@ though RMSE improves less than MAPE (Decision Tree: RMSE 1.38→1.28,
 MAPE 17.1%→11.8%), which suggests the rare long trips that dominate
 RMSE remain hard — an inference from the pattern, not tested.
 
-### Scoreboards (test set)
+### Scoreboards (regression, test set)
 
-[paste the two tables above]
+**Volume (`target_volume_next`)**
+
+| Model | RMSE | MAE | MAPE | R² | PRD target (≤12%) |
+|---|---|---|---|---|---|
+| Persistence (next = current) | 107.40 | 73.38 | 16.73% | 0.8611 | FAIL |
+| Linear Regression (sklearn) | 77.85 | 55.59 | 15.19% | 0.9270 | FAIL |
+| Linear Regression (NumPy scratch) | 77.98 | 55.83 | 15.35% | 0.9268 | FAIL |
+| Decision Tree (depth=10) | 71.87 | 48.09 | 11.50% | 0.9378 | PASS |
+| Random Forest (200, None) | 63.45 | 42.65 | 10.19% | 0.9515 | PASS |
+| XGBoost (depth=8, lr=0.1, 114 rounds) | 61.99 | 41.81 | **9.98%** | **0.9537** | PASS |
+
+**Travel time (`target_travel_time_next`)** — no PRD threshold
+
+| Model | RMSE | MAE | MAPE | R² |
+|---|---|---|---|---|
+| Persistence (next = current) | 1.70 | 0.68 | 14.11% | 0.5788 |
+| Linear Regression (sklearn) | 1.38 | 0.65 | 17.12% | 0.7233 |
+| Linear Regression (NumPy scratch) | 1.38 | 0.65 | 17.08% | 0.7233 |
+| Decision Tree (depth=8) | 1.28 | 0.54 | 11.79% | 0.7611 |
+| Random Forest (200, depth 10) | 1.13 | 0.48 | 10.32% | 0.8142 |
+| XGBoost (depth=4, lr=0.05, 439 rounds) | **1.09** | **0.45** | **9.53%** | **0.8260** |
 
 Caveats: one chronological split with a ~3-week test window
 (2025-05-09 to 2025-05-31) and one random seed; no significance test
 on the margins between XGBoost and Random Forest (about 2.3% on volume
-RMSE, 3.5% on travel-time RMSE). The XGBoost volume winner was chosen
-on validation MAPE by a 0.017-point margin over the runner-up.
-
+RMSE, 3.5% on travel-time RMSE). Within the XGBoost volume grid, the
+winning configuration led the runner-up configuration on validation
+MAPE by 0.017 points. Across families, Random Forest and XGBoost were
+tied on volume validation MAPE (10.096% vs 10.109%); the tie was broken
+on CV stability and cost (see *Selection and stability* below).
 
 ### Persistence Baseline
 
 To check that the models add value beyond the strongest naive forecast,
 each target was also scored with "next window = current window" on the
-same test rows (26,502) as the models.
-
-| Target | Model | RMSE | MAE | MAPE | R² |
-|---|---|---|---|---|---|
-| Volume | Persistence (next = current) | 107.40 | 73.38 | 16.73% | 0.8611 |
-| Travel time | Persistence (next = current) | 1.70 | 0.68 | 14.11% | 0.5788 |
+same test rows (26,502) as the models (rows shown in the tables above).
 
 All trained models beat persistence on volume on every metric; the best
 (XGBoost) reduces RMSE by 42% (107.40 → 61.99). On travel time the tree
@@ -547,17 +576,16 @@ Note: because traffic is strongly autocorrelated, persistence alone
 reaches R² 0.86 on volume, so R² overstates the models' added value;
 RMSE relative to persistence is the more informative comparison.
 
-
-
-
-
 ### Classification Targets: Setup and Baselines
 
 Congestion (4-class) and accident risk (binary, any incident in the
 next window) use the same chronological split as the regression
 targets. All four congestion classes appear in every split (test:
 Free-flow 60.0%, Moderate 24.2%, Heavy 9.8%, Severe 6.0%). Accident
-positives: 1,156 (0.93%) train, 236 (0.89%) val, 260 (0.98%) test.
+positives in the full split: 1,156 (0.93%) train, 236 (0.89%) val, 260
+(0.98%) test. (The modelling scripts fit on the 122,491 training rows
+that remain after the lag-NaN drop, which contain slightly fewer
+positives; `reports/model_selection.md` quotes that count.)
 
 Congestion baselines (test set, 26,502 windows):
 
@@ -572,7 +600,153 @@ almost entirely single-step (e.g. Heavy ↔ Moderate/Severe); its weakest
 classes are Heavy (F1 0.40) and Severe (0.48). The PRD target is
 macro-F1 ≥ 0.80.
 
+### Congestion Classifiers (FR-08)
 
-### Selection and stability.
+Same protocol as the regressors: class imbalance handled with class
+weights (balanced) where validation showed a benefit, hyperparameters
+chosen on validation macro-F1, test scored once.
 
- Hyperparameters were tuned on a single chronological validation slice (not a CV-based search, a simplification relative to PRD 11.3). Stability of the selected configurations was then measured with forward-chaining time-series CV on the training window (4 expanding folds; validation and test slices untouched). For volume and travel time, XGBoost ranked first in all 4 folds (MAPE 11.08 ± 1.00%, RMSE 1.118 ± 0.074) and is the cheapest to fit and score among the strong models; Random Forest was within 0.04 to 0.4 MAPE points in each volume fold but 32x slower to fit. For congestion, Random Forest and XGBoost were statistically tied (CV macro-F1 0.7474 ± 0.011 vs 0.7439 ± 0.015); Random Forest was chosen on cost. The ordering of all model families was identical in every fold. Folds differ in training size and test period, so the spread reflects both.
+| Model | Val macro-F1 | Test macro-F1 | Test accuracy |
+|---|---|---|---|
+| Always Free-flow | — | 0.1876 | 0.6003 |
+| Persistence | — | 0.6111 | 0.7757 |
+| Linear SVM (full train, C=10, balanced) | 0.7049 | 0.7210 | 0.8410 |
+| RBF SVM (20,000-row train subsample, C=3) | 0.7197 | 0.7245 | 0.8461 |
+| Decision Tree (depth 10) | 0.7290 | 0.7449 | 0.8568 |
+| **Random Forest (100 trees, depth 15) — selected** | 0.7420 | **0.7520** | 0.8666 |
+| XGBoost (depth 6, balanced, 423 trees) | 0.7459 | 0.7555 | 0.8607 |
+
+The RBF SVM is trained on a stratified subsample because kernel SVM cost
+grows roughly with the square of the training rows; the linear SVM uses
+all rows. All models fall short of the PRD target (macro-F1 ≥ 0.80).
+
+### Why Congestion Misses 0.80: Label Structure
+
+The congestion label is a deterministic band of the volume-to-capacity
+ratio:
+
+`V/C = traffic_volume / (0.5 × road_capacity)`
+
+with bands Free-flow < 0.5, Moderate < 0.8, Heavy < 1.0, Severe ≥ 1.0.
+The 0.5 factor reflects 30-minute windows against an hourly capacity.
+This reproduces the stored label for **99.56%** of rows (175,932 of
+176,701). A first attempt at this check omitted the 0.5 factor and
+returned a macro-F1 of 0.19, which was the signal that the window
+length mattered.
+
+Consequence: congestion classification is volume forecasting plus a
+threshold. Banding the *true* next volume gives macro-F1 **0.9934**
+(oracle), so the label is recoverable and the gap to 0.80 is
+**forecast error**, not label noise.
+
+`src/baseline_forecast_then_band.py` tests this directly (predict next
+volume, divide by 0.5 × road capacity, apply the bands):
+
+| Volume forecaster | Test macro-F1 | Test accuracy |
+|---|---|---|
+| Decision Tree (11.50% MAPE) | 0.7208 | 0.8454 |
+| Random Forest (10.19% MAPE) | 0.7551 | 0.8669 |
+| XGBoost (9.98% MAPE) | 0.7568 | 0.8687 |
+| *Oracle (band the true next volume)* | *0.9934* | *0.9959* |
+
+Forecast-then-band matches the direct classifiers, and errors
+concentrate in the narrow Heavy band (V/C 0.8–1.0). Reaching 0.80
+therefore needs a materially better volume forecast, which is the goal
+of M6.
+
+### Accident Risk (FR-08)
+
+Binary target (any accident in the next window), 0.94% positive. Primary
+metric ROC-AUC (PRD target ≥ 0.75), with PR-AUC and recall at a
+validation-chosen threshold reported alongside.
+
+| Model | Val ROC-AUC | Test ROC-AUC | Test PR-AUC |
+|---|---|---|---|
+| Constant score | — | 0.5000 | — |
+| Persistence (current accident) | — | 0.5009 | — |
+| Logistic Regression (balanced, C=1) | 0.5781 | 0.6134 | 0.0201 |
+| Decision Tree (depth 3) | 0.5719 | 0.6140 | 0.0171 |
+| Random Forest (depth 8) | 0.5429 | 0.6122 | 0.0173 |
+| **XGBoost (depth 3, 9 trees) — selected** | 0.5782 | **0.6288** | 0.0186 |
+
+Not met (0.63 vs 0.75). Persistence scores 0.5009, so a current
+accident says nothing about the next window; the strongest single
+feature (inverted `avg_speed`) reaches about 0.60 AUC on its own, so
+the models mostly learn "busier, slower roads have more accidents". Four
+model families land within 0.02 of each other and early stopping halts
+after 4–9 trees, the pattern of a weak signal. With 260 test positives,
+a 95% interval on AUC is roughly ±0.04: the models cannot be separated
+from each other, while the gap to 0.75 is far outside that. At the
+validation-chosen threshold XGBoost catches 84 of 260 accidents with
+3,202 false alarms (precision about 2.6%), so the output should be
+presented as a low-confidence risk score, not an alert.
+
+### Selection and Stability
+
+Hyperparameters were tuned on a single chronological validation slice
+(not a CV-based search, a simplification relative to PRD 11.3).
+Stability of the selected configurations was then measured with
+forward-chaining time-series CV on the training window (4 expanding
+folds; validation and test slices untouched).
+
+- **Volume and travel time:** XGBoost ranked first in all 4 folds (MAPE
+  11.08 ± 1.00%, RMSE 1.118 ± 0.074) and is the cheapest to fit and score
+  among the strong models; Random Forest was within 0.04 to 0.4 MAPE
+  points in each volume fold but 32× slower to fit (1.9 s vs 60.8 s).
+  The ordering of all model families was identical in every fold.
+- **Congestion:** Random Forest and XGBoost were within noise of each
+  other (CV macro-F1 0.7474 ± 0.011 vs 0.7439 ± 0.015; Random Forest
+  ahead in 3 of 4 folds). Random Forest was chosen on the higher CV mean,
+  lower fold variance and lower cost. XGBoost has the slightly higher
+  validation and test score, so this is a documented tie-break, not a
+  validation win. Random Forest and XGBoost both beat the Decision Tree
+  and persistence in every fold.
+- **Policy:** primary rule is the best validation metric, fixed per
+  target; when the top scores are within noise, break ties on CV
+  stability, then cost, then interpretability (PRD 11.4). This policy
+  was written down after the validation, CV and test results had been
+  seen, so it is not pre-registered.
+
+Folds differ in training size and test period, so the spread reflects
+both.
+
+| Target | Selected | Basis |
+|---|---|---|
+| Volume | XGBoost | validation tie with Random Forest; won 4/4 CV folds; ~32× cheaper |
+| Travel time | XGBoost | best on validation, test, and 4/4 CV folds |
+| Congestion | Random Forest | within-noise tie with XGBoost; higher CV mean, lower variance, cheaper |
+| Accident risk | XGBoost | best validation AUC (tie with Logistic Regression, 0.5782 vs 0.5781) |
+
+### Model Export (FR-12)
+
+`src/export_models.py` fits each selected model on the training window
+only and saves a joblib bundle (model, scaler, feature list, target,
+class labels, decision threshold, library versions) to
+`models/<task>_model.joblib`, with a human-readable
+`models/<task>_model_card.md`. Each model is then reloaded and checked to
+reproduce its predictions exactly. Models are loaded, not retrained, at
+inference time.
+
+### Deviations and Limitations
+
+- Tuning used one validation slice, not a cross-validated search (PRD
+  11.3); CV measures the stability of the selected configurations only.
+- The tie-break policy was formalised after results were seen (above).
+- RBF SVM trained on a 20,000-row stratified subsample.
+- One period (January–May 2025) and 25 road segments; other seasons or
+  roads are untested.
+- Accident-risk metrics rest on 260 test positives and are noisy.
+- Congestion and accident-risk PRD targets are not met (analysed above).
+- FR-11 (confidence estimate, *Should*) is not yet implemented.
+
+---
+
+## Roadmap
+
+- **M6 — Deep Learning:** LSTM and GRU written from scratch, evaluated on
+  the same chronological test window and metrics as M5, benchmarked
+  against the classical models. Also test whether banding the DL volume
+  forecast moves congestion macro-F1 toward 0.80.
+- **M7 — Dashboard:** Streamlit app consuming the exported models, plus
+  the inference helper that runs the M3 feature step on new data.
+- **Open:** FR-11 confidence estimate.
