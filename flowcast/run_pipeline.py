@@ -18,6 +18,7 @@ Output of every stage is appended to reports/pipeline_run.log.
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 import time
@@ -26,6 +27,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 LOG = ROOT / "reports" / "pipeline_run.log"
+# Force UTF-8 in child processes so symbols (R², —) survive the pipe on Windows.
+CHILD_ENV = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
 
 # (name, group, script, extra args)
 STAGES = [
@@ -126,7 +129,7 @@ def main() -> int:
             log.flush()
             t0 = time.time()
             proc = subprocess.run(
-                cmd_for(script, extra), cwd=ROOT,
+                cmd_for(script, extra), cwd=ROOT, env=CHILD_ENV,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 text=True, encoding="utf-8", errors="replace",
             )

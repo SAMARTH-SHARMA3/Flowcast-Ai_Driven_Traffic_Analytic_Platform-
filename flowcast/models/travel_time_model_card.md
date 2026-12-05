@@ -3,7 +3,7 @@
 **Model:** XGBoost regressor  
 **Config:** n_estimators=439, max_depth=4, learning_rate=0.05, tree_method=hist, seed 42  
 **Target:** `target_travel_time_next`  
-**Created:** 2026-12-05 11:12 UTC  
+**Created:** 2026-12-05 12:20 UTC  
 **File:** `models/travel_time_model.joblib` (model + scaler + feature list in one bundle)
 
 ## Training data

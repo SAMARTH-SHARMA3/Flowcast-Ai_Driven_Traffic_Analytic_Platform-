@@ -14,7 +14,7 @@ from pathlib import Path
 # distribution names as pip knows them
 DIRECT = [
     "pandas", "numpy", "scikit-learn", "xgboost", "statsmodels",
-    "pyarrow", "joblib", "pyyaml", "matplotlib", "seaborn", "ipykernel",
+    "pyarrow", "joblib", "pyyaml", "matplotlib", "seaborn", "ipykernel", "torch",
 ]
 
 lines, missing = [], []

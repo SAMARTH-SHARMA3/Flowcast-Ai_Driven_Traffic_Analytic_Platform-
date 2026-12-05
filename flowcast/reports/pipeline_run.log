@@ -560,3 +560,1151 @@ Comparison: WITH=11.50% MAPE, WITHOUT=11.74% MAPE
 --- train_dt_vol: ok in 21.4s
 
 --- train_rf_vol: src/train_random_forest.py 
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:n_est=50, depth=10, Val � RMSE: 64.75, MAE: 43.88, MAPE: 10.65%, R�: 0.9458
+INFO:ml_models:n_est=50, depth=15, Val � RMSE: 62.80, MAE: 42.26, MAPE: 10.17%, R�: 0.9490
+INFO:ml_models:n_est=50, depth=None, Val � RMSE: 63.06, MAE: 42.33, MAPE: 10.19%, R�: 0.9486
+INFO:ml_models:n_est=100, depth=10, Val � RMSE: 64.65, MAE: 43.79, MAPE: 10.63%, R�: 0.9460
+INFO:ml_models:n_est=100, depth=15, Val � RMSE: 62.55, MAE: 42.03, MAPE: 10.13%, R�: 0.9494
+INFO:ml_models:n_est=100, depth=None, Val � RMSE: 62.73, MAE: 42.07, MAPE: 10.13%, R�: 0.9491
+INFO:ml_models:n_est=200, depth=10, Val � RMSE: 64.59, MAE: 43.76, MAPE: 10.62%, R�: 0.9461
+INFO:ml_models:n_est=200, depth=15, Val � RMSE: 62.46, MAE: 41.95, MAPE: 10.11%, R�: 0.9496
+INFO:ml_models:n_est=200, depth=None, Val � RMSE: 62.55, MAE: 41.91, MAPE: 10.10%, R�: 0.9494
+INFO:ml_models:Test (final) � RMSE: 63.45, MAE: 42.65, MAPE: 10.19%, R�: 0.9515
+Training Random Forest on: target_volume_next
+Model selection metric (validation): MAPE
+
+=== Random Forest � hyperparameter search (validation set) ===
+
+All configurations, sorted by validation MAPE:
+   n_estimators  max_depth       rmse        mae       mape        r2
+8           200        NaN  62.550219  41.913825  10.095998  0.949433
+7           200       15.0  62.463847  41.949462  10.108547  0.949573
+4           100       15.0  62.553154  42.030320  10.126369  0.949429
+5           100        NaN  62.734115  42.068111  10.133452  0.949135
+1            50       15.0  62.799562  42.259805  10.172454  0.949029
+2            50        NaN  63.055250  42.334734  10.192900  0.948613
+6           200       10.0  64.586069  43.757413  10.623321  0.946088
+3           100       10.0  64.647016  43.792216  10.630332  0.945986
+0            50       10.0  64.752126  43.882321  10.649817  0.945810
+
+Selected: n_estimators=200, max_depth=None (validation MAPE: 10.1)
+NOTE: best n_estimators (200) is the largest tried � check whether validation scores above are flat before adding more trees.
+
+=== Random Forest (n_est=200, depth=None, final) ===
+PRD MAPE <= 12%: PASS (10.19%)
+
+Top 10 feature importances:
+traffic_volume                  0.861315
+avg_speed_rolling_mean_4        0.014649
+hour_cos                        0.013888
+avg_speed_rolling_mean_8        0.012013
+road_capacity                   0.008384
+hour                            0.008174
+hour_sin                        0.007581
+traffic_volume_lag_1            0.006304
+is_rush_hour                    0.005619
+traffic_volume_rolling_std_8    0.005234
+dtype: float64
+
+Comparison across models so far (test set):
+  Persistence:                  MAPE 16.73%
+  Linear Regression (sklearn):  MAPE 15.19%
+  Linear Regression (scratch):  MAPE 15.35%
+  Decision Tree (depth=10):     MAPE 11.50%
+  Random Forest:                MAPE 10.19%
+--- train_rf_vol: ok in 855.7s
+
+--- train_xgb_vol: src/train_xgboost.py 
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:depth=4, lr=0.01, best_iter=2999, Val � RMSE: 61.60, MAE: 42.22, MAPE: 10.41%, R�: 0.9510
+INFO:ml_models:depth=4, lr=0.05, best_iter=1450, Val � RMSE: 60.18, MAE: 41.18, MAPE: 10.13%, R�: 0.9532
+INFO:ml_models:depth=4, lr=0.1, best_iter=564, Val � RMSE: 60.82, MAE: 41.66, MAPE: 10.28%, R�: 0.9522
+INFO:ml_models:depth=6, lr=0.01, best_iter=1907, Val � RMSE: 61.01, MAE: 41.64, MAPE: 10.26%, R�: 0.9519
+INFO:ml_models:depth=6, lr=0.05, best_iter=417, Val � RMSE: 60.78, MAE: 41.53, MAPE: 10.23%, R�: 0.9523
+INFO:ml_models:depth=6, lr=0.1, best_iter=247, Val � RMSE: 61.15, MAE: 41.70, MAPE: 10.28%, R�: 0.9517
+INFO:ml_models:depth=8, lr=0.01, best_iter=589, Val � RMSE: 61.56, MAE: 41.59, MAPE: 10.16%, R�: 0.9510
+INFO:ml_models:depth=8, lr=0.05, best_iter=118, Val � RMSE: 61.62, MAE: 41.64, MAPE: 10.17%, R�: 0.9509
+INFO:ml_models:depth=8, lr=0.1, best_iter=114, Val � RMSE: 61.37, MAE: 41.44, MAPE: 10.11%, R�: 0.9513
+INFO:ml_models:Test (final) � RMSE: 61.99, MAE: 41.81, MAPE: 9.98%, R�: 0.9537
+Training XGBoost on: target_volume_next
+Model selection metric (validation): MAPE
+
+=== XGBoost � hyperparameter search (validation set, early stopping) ===
+  depth=4, lr=0.01: still improving at round 999 (ceiling 1000) � refitting with ceiling 3000
+  NOTE: depth=4, lr=0.01 still had not converged at ceiling 3000
+  depth=4, lr=0.05: still improving at round 997 (ceiling 1000) � refitting with ceiling 3000
+  depth=6, lr=0.01: still improving at round 999 (ceiling 1000) � refitting with ceiling 3000
+
+All configurations, sorted by validation MAPE:
+   max_depth  learning_rate  ceiling  ...        mae       mape        r2
+8          8           0.10     1000  ...  41.443801  10.108741  0.951326
+1          4           0.05     3000  ...  41.176967  10.125708  0.953194
+6          8           0.01     1000  ...  41.589278  10.159018  0.951022
+7          8           0.05     1000  ...  41.639668  10.165253  0.950927
+4          6           0.05     1000  ...  41.525589  10.234321  0.952258
+3          6           0.01     3000  ...  41.642261  10.260147  0.951897
+5          6           0.10     1000  ...  41.702568  10.277352  0.951672
+2          4           0.10     1000  ...  41.658157  10.281795  0.952197
+0          4           0.01     3000  ...  42.216231  10.405244  0.950961
+
+[9 rows x 8 columns]
+
+Selected: max_depth=8, learning_rate=0.1, 114 rounds (validation MAPE: 10.11)
+NOTE: max_depth=8 is at an edge of the grid (4-8) � consider widening the grid.
+NOTE: learning_rate=0.1 is at an edge of the grid (0.01-0.1) � consider widening the grid.
+
+=== XGBoost (depth=8, lr=0.1, final) ===
+Final model used 114 boosting rounds
+PRD MAPE <= 12%: PASS (9.98%)
+
+Top 10 feature importances:
+traffic_volume              0.660053
+is_rush_hour                0.062827
+hour_cos                    0.046792
+hour                        0.025886
+avg_speed_rolling_mean_4    0.025368
+avg_speed_rolling_mean_8    0.023346
+road_capacity               0.016855
+event_flag                  0.016636
+day_of_week                 0.015813
+roadwork_flag               0.012806
+dtype: float32
+
+Comparison across models so far (test set):
+  Linear Regression (sklearn):  MAPE 15.19%
+  Linear Regression (scratch):  MAPE 15.35%
+  Decision Tree (depth=10):     MAPE 11.50%
+  Random Forest (200, None):    MAPE 10.19%
+  XGBoost:                      MAPE 9.98%
+--- train_xgb_vol: ok in 228.9s
+
+--- linear_tt: src/ml_models.py --target travel_time
+INFO:ml_models:Loaded flowcast_features.parquet: (176701, 75)
+INFO:ml_models:target_volume_next: 25 nulls (expected � one per road, series' last row)
+INFO:ml_models:target_travel_time_next: 25 nulls (expected � one per road, series' last row)
+INFO:ml_models:target_congestion_next: 25 nulls (expected � one per road, series' last row)
+INFO:ml_models:target_accident_next: 25 nulls (expected � one per road, series' last row)
+INFO:ml_models:Dropped 25 rows with no next-window target
+INFO:ml_models:Train: 123691 rows, 2025-01-01 00:00:00 to 2025-04-16 15:30:00
+INFO:ml_models:Val:   26483 rows, 2025-04-16 16:00:00 to 2025-05-09 07:00:00
+INFO:ml_models:Test:  26502 rows, 2025-05-09 07:30:00 to 2025-05-31 23:00:00
+INFO:ml_models:Feature count for target_volume_next: 61
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:Test � RMSE: 77.85, MAE: 55.59, MAPE: 15.19%, R�: 0.9270
+INFO:ml_models:  Iteration 0: cost = 265784.97
+INFO:ml_models:  Iteration 500: cost = 6300.97
+INFO:ml_models:  Iteration 1000: cost = 6120.41
+INFO:ml_models:  Iteration 1500: cost = 6061.14
+INFO:ml_models:  Iteration 2000: cost = 6038.16
+INFO:ml_models:  Iteration 2500: cost = 6027.43
+INFO:ml_models:Test � RMSE: 77.98, MAE: 55.83, MAPE: 15.35%, R�: 0.9268
+INFO:ml_models:Saved train/val/test splits -> data/processed/model_data_volume.pkl
+INFO:ml_models:Test (persistence) � RMSE: 107.40, MAE: 73.38, MAPE: 16.73%, R�: 0.8611
+INFO:ml_models:Feature count for target_travel_time_next: 64
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:Test � RMSE: 1.38, MAE: 0.65, MAPE: 17.12%, R�: 0.7233
+INFO:ml_models:  Iteration 0: cost = 19.42
+INFO:ml_models:  Iteration 500: cost = 1.95
+INFO:ml_models:  Iteration 1000: cost = 1.95
+INFO:ml_models:  Iteration 1500: cost = 1.95
+INFO:ml_models:  Iteration 2000: cost = 1.95
+INFO:ml_models:  Iteration 2500: cost = 1.95
+INFO:ml_models:Test � RMSE: 1.38, MAE: 0.65, MAPE: 17.08%, R�: 0.7233
+INFO:ml_models:Saved train/val/test splits -> data/processed/model_data_travel_time.pkl
+INFO:ml_models:Test (persistence) � RMSE: 1.70, MAE: 0.68, MAPE: 14.11%, R�: 0.5788
+INFO:ml_models:Feature count for target_congestion_next: 64
+INFO:ml_models:Saved train/val/test splits -> data/processed/model_data_congestion.pkl
+INFO:ml_models:Feature count for target_accident_next: 64
+INFO:ml_models:Saved train/val/test splits -> data/processed/model_data_accident.pkl
+INFO:ml_models:Test (majority class) � macro-F1: 0.1876, accuracy: 0.6003
+INFO:ml_models:Test (persistence) � macro-F1: 0.6111, accuracy: 0.7757
+
+============================================================
+TARGET: target_volume_next
+============================================================
+
+=== Linear Regression (sklearn) � target_volume_next ===
+
+=== Linear Regression (from-scratch NumPy) � target_volume_next ===
+
+=== Persistence baseline � target_volume_next ===
+
+============================================================
+TARGET: target_travel_time_next
+============================================================
+
+=== Linear Regression (sklearn) � target_travel_time_next ===
+
+=== Linear Regression (from-scratch NumPy) � target_travel_time_next ===
+
+=== Persistence baseline � target_travel_time_next ===
+
+============================================================
+TARGET: target_congestion_next
+============================================================
+
+train class distribution:
+                        count    pct
+target_congestion_next              
+Free-flow               76515  61.86
+Moderate                29279  23.67
+Heavy                   11137   9.00
+Severe                   6760   5.47
+
+val class distribution:
+                        count    pct
+target_congestion_next              
+Free-flow               16094  60.77
+Moderate                 6421  24.25
+Heavy                    2563   9.68
+Severe                   1405   5.31
+
+test class distribution:
+                        count    pct
+target_congestion_next              
+Free-flow               15910  60.03
+Moderate                 6403  24.16
+Heavy                    2608   9.84
+Severe                   1581   5.97
+
+============================================================
+TARGET: target_accident_next
+============================================================
+
+train class distribution:
+                       count    pct
+target_accident_next               
+0.0                   122535  99.07
+1.0                     1156   0.93
+
+val class distribution:
+                      count    pct
+target_accident_next              
+0.0                   26247  99.11
+1.0                     236   0.89
+
+test class distribution:
+                      count    pct
+target_accident_next              
+0.0                   26242  99.02
+1.0                     260   0.98
+
+=== Baseline: always predict 'Free-flow' (train majority) ===
+           precision  recall      f1  support
+Free-flow     0.6003     1.0  0.7503    15910
+Moderate      0.0000     0.0  0.0000     6403
+Heavy         0.0000     0.0  0.0000     2608
+Severe        0.0000     0.0  0.0000     1581
+Confusion matrix (rows = true, columns = predicted):
+                pred_Free-flow  pred_Moderate  pred_Heavy  pred_Severe
+true_Free-flow           15910              0           0            0
+true_Moderate             6403              0           0            0
+true_Heavy                2608              0           0            0
+true_Severe               1581              0           0            0
+
+=== Baseline: persistence (next = current congestion level) ===
+           precision  recall      f1  support
+Free-flow     0.9207  0.9192  0.9200    15910
+Moderate      0.6436  0.6442  0.6439     6403
+Heavy         0.4002  0.4026  0.4014     2608
+Severe        0.4785  0.4794  0.4790     1581
+Confusion matrix (rows = true, columns = predicted):
+                pred_Free-flow  pred_Moderate  pred_Heavy  pred_Severe
+true_Free-flow           14625           1272          13            0
+true_Moderate             1238           4125         893          147
+true_Heavy                  22            857        1050          679
+true_Severe                  0            155         668          758
+--- linear_tt: ok in 54.6s
+
+--- train_dt_tt: src/train_decision_tree.py --target travel_time
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:Train � RMSE: 0.00, MAE: 0.00, MAPE: 0.00%, R�: 1.0000
+INFO:ml_models:Test � RMSE: 1.70, MAE: 0.66, MAPE: 13.81%, R�: 0.5819
+INFO:ml_models:max_depth=3, Val � RMSE: 1.40, MAE: 0.67, MAPE: 17.35%, R�: 0.6373
+INFO:ml_models:max_depth=5, Val � RMSE: 1.24, MAE: 0.57, MAPE: 13.59%, R�: 0.7155
+INFO:ml_models:max_depth=8, Val � RMSE: 1.17, MAE: 0.51, MAPE: 11.61%, R�: 0.7478
+INFO:ml_models:max_depth=10, Val � RMSE: 1.22, MAE: 0.50, MAPE: 11.03%, R�: 0.7266
+INFO:ml_models:max_depth=15, Val � RMSE: 1.45, MAE: 0.54, MAPE: 11.52%, R�: 0.6154
+INFO:ml_models:max_depth=None, Val � RMSE: 1.64, MAE: 0.64, MAPE: 13.88%, R�: 0.5044
+INFO:ml_models:Test (final) � RMSE: 1.28, MAE: 0.54, MAPE: 11.79%, R�: 0.7611
+Training Decision Tree on: target_travel_time_next
+Model selection metric (validation): RMSE
+
+=== Decision Tree (unconstrained) ===
+
+--- Unconstrained Tree: Train vs. Test ---
+
+=== Decision Tree � depth tuning (validation set) ===
+
+Selected max_depth=8 (lowest validation RMSE: 1.17)
+
+=== Decision Tree (max_depth=8, final) ===
+
+Top 10 feature importances:
+travel_time                 0.781713
+is_rush_hour                0.045143
+days_to_event               0.031784
+hour_sin                    0.026248
+avg_speed_rolling_mean_8    0.024757
+avg_speed_rolling_mean_4    0.015646
+hour_cos                    0.010170
+avg_speed                   0.008997
+latitude                    0.008802
+avg_speed_rolling_std_8     0.005142
+dtype: float64
+--- train_dt_tt: ok in 25.0s
+
+--- train_rf_tt: src/train_random_forest.py --target travel_time
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:n_est=50, depth=5, Val � RMSE: 1.21, MAE: 0.55, MAPE: 13.16%, R�: 0.7286
+INFO:ml_models:n_est=50, depth=8, Val � RMSE: 1.12, MAE: 0.48, MAPE: 11.14%, R�: 0.7709
+INFO:ml_models:n_est=50, depth=10, Val � RMSE: 1.10, MAE: 0.47, MAPE: 10.47%, R�: 0.7776
+INFO:ml_models:n_est=50, depth=15, Val � RMSE: 1.11, MAE: 0.46, MAPE: 10.18%, R�: 0.7724
+INFO:ml_models:n_est=50, depth=None, Val � RMSE: 1.13, MAE: 0.47, MAPE: 10.30%, R�: 0.7665
+INFO:ml_models:n_est=100, depth=5, Val � RMSE: 1.22, MAE: 0.55, MAPE: 13.13%, R�: 0.7282
+INFO:ml_models:n_est=100, depth=8, Val � RMSE: 1.11, MAE: 0.48, MAPE: 11.13%, R�: 0.7712
+INFO:ml_models:n_est=100, depth=10, Val � RMSE: 1.10, MAE: 0.46, MAPE: 10.46%, R�: 0.7778
+INFO:ml_models:n_est=100, depth=15, Val � RMSE: 1.11, MAE: 0.46, MAPE: 10.14%, R�: 0.7734
+INFO:ml_models:n_est=100, depth=None, Val � RMSE: 1.12, MAE: 0.46, MAPE: 10.22%, R�: 0.7691
+INFO:ml_models:n_est=200, depth=5, Val � RMSE: 1.21, MAE: 0.55, MAPE: 13.14%, R�: 0.7287
+INFO:ml_models:n_est=200, depth=8, Val � RMSE: 1.11, MAE: 0.48, MAPE: 11.11%, R�: 0.7718
+INFO:ml_models:n_est=200, depth=10, Val � RMSE: 1.10, MAE: 0.46, MAPE: 10.44%, R�: 0.7783
+INFO:ml_models:n_est=200, depth=15, Val � RMSE: 1.11, MAE: 0.46, MAPE: 10.10%, R�: 0.7740
+INFO:ml_models:n_est=200, depth=None, Val � RMSE: 1.12, MAE: 0.46, MAPE: 10.17%, R�: 0.7709
+INFO:ml_models:Test (final) � RMSE: 1.13, MAE: 0.48, MAPE: 10.32%, R�: 0.8142
+Training Random Forest on: target_travel_time_next
+Model selection metric (validation): RMSE
+
+=== Random Forest � hyperparameter search (validation set) ===
+
+All configurations, sorted by validation RMSE:
+    n_estimators  max_depth      rmse       mae       mape        r2
+12           200       10.0  1.097436  0.463811  10.437432  0.778274
+7            100       10.0  1.098523  0.464524  10.455390  0.777835
+2             50       10.0  1.099046  0.465247  10.469925  0.777623
+13           200       15.0  1.107914  0.456897  10.104675  0.774020
+8            100       15.0  1.109484  0.457961  10.137176  0.773379
+3             50       15.0  1.111915  0.459765  10.177357  0.772385
+11           200        8.0  1.113386  0.483723  11.111122  0.771782
+6            100        8.0  1.114880  0.484404  11.126979  0.771170
+14           200        NaN  1.115425  0.460018  10.169915  0.770946
+1             50        8.0  1.115506  0.484843  11.139836  0.770912
+9            100        NaN  1.119897  0.461946  10.221846  0.769106
+4             50        NaN  1.126226  0.465782  10.304985  0.766488
+10           200        5.0  1.213844  0.547107  13.143845  0.728742
+0             50        5.0  1.214213  0.547431  13.164166  0.728577
+5            100        5.0  1.215102  0.546912  13.134612  0.728179
+
+Selected: n_estimators=200, max_depth=10 (validation RMSE: 1.097)
+NOTE: best n_estimators (200) is the largest tried � check whether validation scores above are flat before adding more trees.
+
+=== Random Forest (n_est=200, depth=10, final) ===
+
+Top 10 feature importances:
+travel_time                 0.728439
+is_rush_hour                0.049442
+avg_speed_rolling_mean_8    0.035768
+days_to_event               0.018909
+event_flag                  0.018260
+avg_speed_rolling_mean_4    0.014176
+avg_speed                   0.013484
+hour_sin                    0.013451
+latitude                    0.010138
+hour                        0.008565
+dtype: float64
+
+Comparison across models so far (test set):
+  Persistence:                  RMSE 1.70, R� 0.5788
+  Linear Regression (sklearn):  RMSE 1.38, R� 0.7233
+  Linear Regression (scratch):  RMSE 1.38, R� 0.7233
+  Decision Tree (depth=8):      RMSE 1.28, R� 0.7611
+  Random Forest:                RMSE 1.13, R� 0.8142
+--- train_rf_tt: ok in 954.3s
+
+--- train_xgb_tt: src/train_xgboost.py --target travel_time
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:depth=2, lr=0.01, best_iter=2996, Val � RMSE: 1.11, MAE: 0.47, MAPE: 10.89%, R�: 0.7738
+INFO:ml_models:depth=2, lr=0.05, best_iter=1794, Val � RMSE: 1.08, MAE: 0.45, MAPE: 10.23%, R�: 0.7851
+INFO:ml_models:depth=2, lr=0.1, best_iter=733, Val � RMSE: 1.08, MAE: 0.46, MAPE: 10.38%, R�: 0.7837
+INFO:ml_models:depth=3, lr=0.01, best_iter=2714, Val � RMSE: 1.08, MAE: 0.45, MAPE: 10.12%, R�: 0.7861
+INFO:ml_models:depth=3, lr=0.05, best_iter=342, Val � RMSE: 1.09, MAE: 0.46, MAPE: 10.48%, R�: 0.7819
+INFO:ml_models:depth=3, lr=0.1, best_iter=335, Val � RMSE: 1.08, MAE: 0.45, MAPE: 10.04%, R�: 0.7861
+INFO:ml_models:depth=4, lr=0.01, best_iter=2012, Val � RMSE: 1.07, MAE: 0.44, MAPE: 9.88%, R�: 0.7898
+INFO:ml_models:depth=4, lr=0.05, best_iter=439, Val � RMSE: 1.07, MAE: 0.44, MAPE: 9.86%, R�: 0.7901
+INFO:ml_models:depth=4, lr=0.1, best_iter=202, Val � RMSE: 1.07, MAE: 0.45, MAPE: 9.90%, R�: 0.7879
+INFO:ml_models:depth=6, lr=0.01, best_iter=705, Val � RMSE: 1.07, MAE: 0.45, MAPE: 9.86%, R�: 0.7887
+INFO:ml_models:depth=6, lr=0.05, best_iter=154, Val � RMSE: 1.07, MAE: 0.44, MAPE: 9.82%, R�: 0.7883
+INFO:ml_models:depth=6, lr=0.1, best_iter=64, Val � RMSE: 1.08, MAE: 0.45, MAPE: 9.93%, R�: 0.7867
+INFO:ml_models:depth=8, lr=0.01, best_iter=518, Val � RMSE: 1.08, MAE: 0.44, MAPE: 9.82%, R�: 0.7857
+INFO:ml_models:depth=8, lr=0.05, best_iter=103, Val � RMSE: 1.08, MAE: 0.45, MAPE: 9.84%, R�: 0.7845
+INFO:ml_models:depth=8, lr=0.1, best_iter=50, Val � RMSE: 1.07, MAE: 0.44, MAPE: 9.81%, R�: 0.7874
+INFO:ml_models:Test (final) � RMSE: 1.09, MAE: 0.45, MAPE: 9.53%, R�: 0.8260
+Training XGBoost on: target_travel_time_next
+Model selection metric (validation): RMSE
+
+=== XGBoost � hyperparameter search (validation set, early stopping) ===
+  depth=2, lr=0.01: still improving at round 999 (ceiling 1000) � refitting with ceiling 3000
+  NOTE: depth=2, lr=0.01 still had not converged at ceiling 3000
+  depth=2, lr=0.05: still improving at round 999 (ceiling 1000) � refitting with ceiling 3000
+  depth=3, lr=0.01: still improving at round 999 (ceiling 1000) � refitting with ceiling 3000
+  depth=4, lr=0.01: still improving at round 999 (ceiling 1000) � refitting with ceiling 3000
+
+All configurations, sorted by validation RMSE:
+    max_depth  learning_rate  ceiling  ...       mae       mape        r2
+7           4           0.05     1000  ...  0.443490   9.859033  0.790066
+6           4           0.01     3000  ...  0.444144   9.878241  0.789823
+9           6           0.01     1000  ...  0.445150   9.855840  0.788715
+10          6           0.05     1000  ...  0.444507   9.818778  0.788288
+8           4           0.10     1000  ...  0.445505   9.902478  0.787921
+14          8           0.10     1000  ...  0.443174   9.814823  0.787446
+11          6           0.10     1000  ...  0.447574   9.927288  0.786746
+5           3           0.10     1000  ...  0.448760  10.039909  0.786148
+3           3           0.01     3000  ...  0.449821  10.119294  0.786080
+12          8           0.01     1000  ...  0.444073   9.824845  0.785682
+1           2           0.05     3000  ...  0.451635  10.232633  0.785061
+13          8           0.05     1000  ...  0.445334   9.836774  0.784529
+2           2           0.10     1000  ...  0.455953  10.384976  0.783673
+4           3           0.05     1000  ...  0.459822  10.484427  0.781863
+0           2           0.01     3000  ...  0.472362  10.891941  0.773777
+
+[15 rows x 8 columns]
+
+Selected: max_depth=4, learning_rate=0.05, 439 rounds (validation RMSE: 1.068)
+
+=== XGBoost (depth=4, lr=0.05, final) ===
+Final model used 439 boosting rounds
+
+Top 10 feature importances:
+travel_time                 0.317122
+is_rush_hour                0.104228
+event_flag                  0.087564
+hour                        0.079165
+hour_sin                    0.041206
+avg_speed_rolling_mean_8    0.035939
+hour_cos                    0.027309
+avg_speed_rolling_mean_4    0.025564
+congestion_Heavy            0.023380
+latitude                    0.022431
+dtype: float32
+
+Comparison across models so far (test set):
+  Linear Regression (sklearn):  RMSE 1.38, R� 0.7233
+  Linear Regression (scratch):  RMSE 1.38, R� 0.7233
+  Decision Tree (depth=8):      RMSE 1.28, R� 0.7611
+  Random Forest (200, depth=10): RMSE 1.13, R� 0.8142
+  XGBoost:                      RMSE 1.09, R� 0.8260
+--- train_xgb_tt: ok in 204.6s
+
+--- train_dt_clf: src/train_decision_tree_clf.py 
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:depth=3, class_weight=None, Val � macro-F1: 0.5360, accuracy: 0.7938
+INFO:ml_models:depth=3, class_weight=balanced, Val � macro-F1: 0.6707, accuracy: 0.7859
+INFO:ml_models:depth=5, class_weight=None, Val � macro-F1: 0.6847, accuracy: 0.8297
+INFO:ml_models:depth=5, class_weight=balanced, Val � macro-F1: 0.6956, accuracy: 0.8140
+INFO:ml_models:depth=8, class_weight=None, Val � macro-F1: 0.7048, accuracy: 0.8464
+INFO:ml_models:depth=8, class_weight=balanced, Val � macro-F1: 0.7156, accuracy: 0.8302
+INFO:ml_models:depth=10, class_weight=None, Val � macro-F1: 0.7290, accuracy: 0.8507
+INFO:ml_models:depth=10, class_weight=balanced, Val � macro-F1: 0.7195, accuracy: 0.8303
+INFO:ml_models:depth=15, class_weight=None, Val � macro-F1: 0.7139, accuracy: 0.8373
+INFO:ml_models:depth=15, class_weight=balanced, Val � macro-F1: 0.6999, accuracy: 0.8262
+INFO:ml_models:depth=None, class_weight=None, Val � macro-F1: 0.6472, accuracy: 0.7993
+INFO:ml_models:depth=None, class_weight=balanced, Val � macro-F1: 0.6496, accuracy: 0.8074
+INFO:ml_models:Test (final) � macro-F1: 0.7449, accuracy: 0.8568
+Training Decision Tree classifier on: target_congestion_next
+Model selection metric (validation): MACRO-F1
+
+=== Decision Tree classifier � grid search (validation set) ===
+
+All configurations, sorted by validation macro-F1:
+ max_depth class_weight  train_macro_f1  val_macro_f1  val_accuracy
+      10.0          NaN          0.7712        0.7290        0.8507
+      10.0     balanced          0.7626        0.7195        0.8303
+       8.0     balanced          0.7485        0.7156        0.8302
+      15.0          NaN          0.8457        0.7139        0.8373
+       8.0          NaN          0.7388        0.7048        0.8464
+      15.0     balanced          0.8239        0.6999        0.8262
+       5.0     balanced          0.7080        0.6956        0.8140
+       5.0          NaN          0.7110        0.6847        0.8297
+       3.0     balanced          0.6624        0.6707        0.7859
+       NaN     balanced          1.0000        0.6496        0.8074
+       NaN          NaN          1.0000        0.6472        0.7993
+       3.0          NaN          0.5351        0.5360        0.7938
+
+Selected: max_depth=10, class_weight=None (validation macro-F1: 0.7290)
+
+=== Decision Tree classifier (depth=10, class_weight=None, final) ===
+           precision  recall      f1  support
+Free-flow     0.9488  0.9488  0.9488    15910
+Moderate      0.7879  0.7753  0.7815     6403
+Heavy         0.5793  0.6775  0.6246     2608
+Severe        0.7096  0.5579  0.6246     1581
+Confusion matrix (rows = true, columns = predicted):
+                pred_Free-flow  pred_Moderate  pred_Heavy  pred_Severe
+true_Free-flow           15095            813           2            0
+true_Moderate              811           4964         609           19
+true_Heavy                   3            496        1767          342
+true_Severe                  0             27         672          882
+
+Reference (test): persistence macro-F1 0.6111; majority-class 0.1876; PRD target macro-F1 >= 0.80
+This model:       macro-F1 0.7449
+
+Top 10 feature importances:
+v_c_ratio                   0.636493
+is_rush_hour                0.096093
+hour_sin                    0.036935
+avg_speed_rolling_mean_4    0.035284
+hour_cos                    0.034936
+roadwork_flag               0.028649
+hour                        0.025237
+capacity_headroom           0.021540
+event_flag                  0.011728
+avg_speed_rolling_mean_8    0.010488
+dtype: float64
+--- train_dt_clf: ok in 38.1s
+
+--- train_rf_clf: src/train_random_forest_clf.py 
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:n_est=100, depth=10, class_weight=None, Val � macro-F1: 0.7275, accuracy: 0.8551
+INFO:ml_models:n_est=100, depth=10, class_weight=balanced, Val � macro-F1: 0.7334, accuracy: 0.8382
+INFO:ml_models:n_est=100, depth=15, class_weight=None, Val � macro-F1: 0.7420, accuracy: 0.8634
+INFO:ml_models:n_est=100, depth=15, class_weight=balanced, Val � macro-F1: 0.7404, accuracy: 0.8492
+INFO:ml_models:n_est=100, depth=None, class_weight=None, Val � macro-F1: 0.7366, accuracy: 0.8612
+INFO:ml_models:n_est=100, depth=None, class_weight=balanced, Val � macro-F1: 0.7411, accuracy: 0.8579
+INFO:ml_models:n_est=200, depth=10, class_weight=None, Val � macro-F1: 0.7274, accuracy: 0.8555
+INFO:ml_models:n_est=200, depth=10, class_weight=balanced, Val � macro-F1: 0.7340, accuracy: 0.8389
+INFO:ml_models:n_est=200, depth=15, class_weight=None, Val � macro-F1: 0.7382, accuracy: 0.8621
+INFO:ml_models:n_est=200, depth=15, class_weight=balanced, Val � macro-F1: 0.7400, accuracy: 0.8488
+INFO:ml_models:n_est=200, depth=None, class_weight=None, Val � macro-F1: 0.7399, accuracy: 0.8627
+INFO:ml_models:n_est=200, depth=None, class_weight=balanced, Val � macro-F1: 0.7410, accuracy: 0.8581
+INFO:ml_models:Test (final) � macro-F1: 0.7520, accuracy: 0.8666
+Training Random Forest classifier on: target_congestion_next
+Model selection metric (validation): MACRO-F1
+
+=== Random Forest classifier � grid search (validation set) ===
+
+All configurations, sorted by validation macro-F1:
+ n_estimators  max_depth class_weight  train_macro_f1  val_macro_f1  val_accuracy
+          100       15.0          NaN          0.8767        0.7420        0.8634
+          100        NaN     balanced          0.9879        0.7411        0.8579
+          200        NaN     balanced          0.9876        0.7410        0.8581
+          100       15.0     balanced          0.8714        0.7404        0.8492
+          200       15.0     balanced          0.8707        0.7400        0.8488
+          200        NaN          NaN          1.0000        0.7399        0.8627
+          200       15.0          NaN          0.8772        0.7382        0.8621
+          100        NaN          NaN          1.0000        0.7366        0.8612
+          200       10.0     balanced          0.7718        0.7340        0.8389
+          100       10.0     balanced          0.7724        0.7334        0.8382
+          100       10.0          NaN          0.7661        0.7275        0.8551
+          200       10.0          NaN          0.7659        0.7274        0.8555
+
+Selected: n_estimators=100, max_depth=15, class_weight=None (validation macro-F1: 0.7420)
+
+=== Random Forest classifier (n_est=100, depth=15, class_weight=None, final) ===
+           precision  recall      f1  support
+Free-flow     0.9586  0.9527  0.9556    15910
+Moderate      0.7982  0.8149  0.8065     6403
+Heavy         0.5913  0.6469  0.6178     2608
+Severe        0.6962  0.5724  0.6283     1581
+Confusion matrix (rows = true, columns = predicted):
+                pred_Free-flow  pred_Moderate  pred_Heavy  pred_Severe
+true_Free-flow           15157            752           1            0
+true_Moderate              655           5218         513           17
+true_Heavy                   0            543        1687          378
+true_Severe                  0             24         652          905
+
+Reference (test): persistence 0.6111; majority-class 0.1876; Decision Tree 0.7449; PRD target >= 0.80
+This model:       macro-F1 0.7520
+
+Top 10 feature importances:
+v_c_ratio               0.144533
+congestion_Free-flow    0.066910
+occupancy               0.066662
+capacity_headroom       0.063195
+traffic_volume          0.058098
+vehicle_count           0.047422
+traffic_volume_lag_1    0.041966
+avg_speed               0.038861
+hour_cos                0.037067
+is_rush_hour            0.033357
+dtype: float64
+--- train_rf_clf: ok in 149.4s
+
+--- train_xgb_clf: src/train_xgboost_clf.py 
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:depth=4, class_weight=None, trees=369, Val � macro-F1: 0.7430, accuracy: 0.8643
+INFO:ml_models:depth=4, class_weight=balanced, trees=953, Val � macro-F1: 0.7428, accuracy: 0.8541
+INFO:ml_models:depth=6, class_weight=None, trees=125, Val � macro-F1: 0.7427, accuracy: 0.8628
+INFO:ml_models:depth=6, class_weight=balanced, trees=423, Val � macro-F1: 0.7459, accuracy: 0.8562
+INFO:ml_models:depth=8, class_weight=None, trees=90, Val � macro-F1: 0.7444, accuracy: 0.8654
+INFO:ml_models:depth=8, class_weight=balanced, trees=226, Val � macro-F1: 0.7428, accuracy: 0.8549
+INFO:ml_models:Test (final) � macro-F1: 0.7555, accuracy: 0.8607
+Training XGBoost classifier on: target_congestion_next
+Model selection metric (validation): MACRO-F1
+
+=== XGBoost classifier � grid search (validation set) ===
+
+All configurations, sorted by validation macro-F1:
+ max_depth class_weight  n_trees  train_macro_f1  val_macro_f1  val_accuracy
+         6     balanced      423          0.8843        0.7459        0.8562
+         8          NaN       90          0.8123        0.7444        0.8654
+         4          NaN      369          0.7963        0.7430        0.8643
+         8     balanced      226          0.8999        0.7428        0.8549
+         4     balanced      953          0.8501        0.7428        0.8541
+         6          NaN      125          0.7957        0.7427        0.8628
+
+Selected: max_depth=6, class_weight=balanced, n_trees=423 (validation macro-F1: 0.7459)
+
+=== XGBoost classifier (depth=6, class_weight=balanced, trees=423, final) ===
+           precision  recall      f1  support
+Free-flow     0.9803  0.9245  0.9515    15910
+Moderate      0.7744  0.8349  0.8035     6403
+Heavy         0.5751  0.6518  0.6111     2608
+Severe        0.6443  0.6679  0.6559     1581
+Confusion matrix (rows = true, columns = predicted):
+                pred_Free-flow  pred_Moderate  pred_Heavy  pred_Severe
+true_Free-flow           14708           1201           1            0
+true_Moderate              296           5346         732           29
+true_Heavy                   0            354        1700          554
+true_Severe                  0              2         523         1056
+
+Reference (test): persistence 0.6111; majority-class 0.1876; Decision Tree 0.7449; Random Forest 0.7520; PRD target >= 0.80
+This model:       macro-F1 0.7555
+
+Top 10 feature importances:
+congestion_Moderate     0.437081
+v_c_ratio               0.136879
+is_rush_hour            0.077473
+congestion_Free-flow    0.051563
+congestion_Severe       0.045153
+hour                    0.026020
+roadwork_flag           0.024497
+hour_sin                0.024265
+hour_cos                0.022102
+event_flag              0.020468
+dtype: float32
+--- train_xgb_clf: ok in 153.8s
+
+--- svm_clf: src/train_svm_clf.py 
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+Training SVM classifiers on: target_congestion_next
+Model selection metric (validation): MACRO-F1
+
+=== Linear SVM (full train) � grid search (validation set) ===
+  fitting C=0.1, class_weight=None ...
+INFO:ml_models:Linear SVM (full train): C=0.1, class_weight=None, Val (11s) � macro-F1: 0.6749, accuracy: 0.8281
+  fitting C=0.1, class_weight=balanced ...
+INFO:ml_models:Linear SVM (full train): C=0.1, class_weight=balanced, Val (11s) � macro-F1: 0.7042, accuracy: 0.8351
+  fitting C=1, class_weight=None ...
+INFO:ml_models:Linear SVM (full train): C=1, class_weight=None, Val (11s) � macro-F1: 0.6754, accuracy: 0.8283
+  fitting C=1, class_weight=balanced ...
+INFO:ml_models:Linear SVM (full train): C=1, class_weight=balanced, Val (11s) � macro-F1: 0.7048, accuracy: 0.8354
+  fitting C=10, class_weight=None ...
+INFO:ml_models:Linear SVM (full train): C=10, class_weight=None, Val (11s) � macro-F1: 0.6753, accuracy: 0.8283
+  fitting C=10, class_weight=balanced ...
+INFO:ml_models:Linear SVM (full train): C=10, class_weight=balanced, Val (11s) � macro-F1: 0.7049, accuracy: 0.8354
+INFO:ml_models:Linear SVM (full train) � Test (final) � macro-F1: 0.7210, accuracy: 0.8410
+
+All Linear SVM (full train) configurations, sorted by validation macro-F1:
+   C class_weight  train_macro_f1  val_macro_f1  val_accuracy  fit_seconds
+10.0     balanced          0.7294        0.7049        0.8354      10.5002
+ 1.0     balanced          0.7293        0.7048        0.8354      10.6174
+ 0.1     balanced          0.7294        0.7042        0.8351      11.0317
+ 1.0          NaN          0.6953        0.6754        0.8283      10.8344
+10.0          NaN          0.6955        0.6753        0.8283      10.7385
+ 0.1          NaN          0.6950        0.6749        0.8281      10.8335
+
+Selected (Linear SVM (full train)): C=10, class_weight=balanced (validation macro-F1: 0.7049)
+NOTE: best C (10) is at an edge of the grid [0.1, 1, 10] � check whether the validation scores above are flat before widening.
+           precision  recall      f1  support
+Free-flow     0.9561  0.9280  0.9419    15910
+Moderate      0.7301  0.8057  0.7661     6403
+Heavy         0.5588  0.5360  0.5472     2608
+Severe        0.6479  0.6110  0.6289     1581
+Confusion matrix (rows = true, columns = predicted):
+                pred_Free-flow  pred_Moderate  pred_Heavy  pred_Severe
+true_Free-flow           14765           1143           2            0
+true_Moderate              676           5159         540           28
+true_Heavy                   2            711        1398          497
+true_Severe                  0             53         562          966
+
+Linear SVM � top 10 features by mean |coefficient|:
+traffic_volume_rolling_mean_4    0.902027
+v_c_ratio                        0.641266
+vehicle_count                    0.619384
+traffic_volume_rolling_mean_8    0.576187
+traffic_volume_lag_1             0.413066
+traffic_volume_rolling_std_8     0.358528
+hour                             0.355120
+traffic_volume                   0.284158
+is_weekend                       0.276586
+avg_speed_rolling_mean_8         0.257357
+dtype: float64
+
+RBF SVM trains on a stratified subsample: 20000 of 122491 training rows
+Subsample class counts: {'Free-flow': 12325, 'Heavy': 1818, 'Moderate': 4753, 'Severe': 1104}
+
+=== RBF SVM (20000 subsample) � grid search (validation set) ===
+  fitting C=0.1, class_weight=None ...
+INFO:ml_models:RBF SVM (20000 subsample): C=0.1, class_weight=None, Val (8s) � macro-F1: 0.6694, accuracy: 0.8140
+  fitting C=0.1, class_weight=balanced ...
+INFO:ml_models:RBF SVM (20000 subsample): C=0.1, class_weight=balanced, Val (11s) � macro-F1: 0.6969, accuracy: 0.8034
+  fitting C=0.3, class_weight=None ...
+INFO:ml_models:RBF SVM (20000 subsample): C=0.3, class_weight=None, Val (6s) � macro-F1: 0.7052, accuracy: 0.8403
+  fitting C=0.3, class_weight=balanced ...
+INFO:ml_models:RBF SVM (20000 subsample): C=0.3, class_weight=balanced, Val (8s) � macro-F1: 0.7030, accuracy: 0.8095
+  fitting C=1, class_weight=None ...
+INFO:ml_models:RBF SVM (20000 subsample): C=1, class_weight=None, Val (6s) � macro-F1: 0.7171, accuracy: 0.8486
+  fitting C=1, class_weight=balanced ...
+INFO:ml_models:RBF SVM (20000 subsample): C=1, class_weight=balanced, Val (7s) � macro-F1: 0.7144, accuracy: 0.8321
+  fitting C=3, class_weight=None ...
+INFO:ml_models:RBF SVM (20000 subsample): C=3, class_weight=None, Val (6s) � macro-F1: 0.7197, accuracy: 0.8504
+  fitting C=3, class_weight=balanced ...
+INFO:ml_models:RBF SVM (20000 subsample): C=3, class_weight=balanced, Val (7s) � macro-F1: 0.7090, accuracy: 0.8347
+  fitting C=10, class_weight=None ...
+INFO:ml_models:RBF SVM (20000 subsample): C=10, class_weight=None, Val (6s) � macro-F1: 0.7044, accuracy: 0.8415
+  fitting C=10, class_weight=balanced ...
+INFO:ml_models:RBF SVM (20000 subsample): C=10, class_weight=balanced, Val (7s) � macro-F1: 0.6921, accuracy: 0.8311
+INFO:ml_models:RBF SVM (20000 subsample) � Test (final) � macro-F1: 0.7245, accuracy: 0.8461
+
+All RBF SVM (20000 subsample) configurations, sorted by validation macro-F1:
+   C class_weight  train_macro_f1  val_macro_f1  val_accuracy  fit_seconds
+ 3.0          NaN          0.8070        0.7197        0.8504       5.7997
+ 1.0          NaN          0.7767        0.7171        0.8486       5.6773
+ 1.0     balanced          0.8096        0.7144        0.8321       7.2580
+ 3.0     balanced          0.8509        0.7090        0.8347       6.6015
+ 0.3          NaN          0.7466        0.7052        0.8403       6.4815
+10.0          NaN          0.8712        0.7044        0.8415       6.4885
+ 0.3     balanced          0.7758        0.7030        0.8095       8.4823
+ 0.1     balanced          0.7540        0.6969        0.8034      10.8678
+10.0     balanced          0.9068        0.6921        0.8311       6.8400
+ 0.1          NaN          0.7169        0.6694        0.8140       7.6795
+
+Selected (RBF SVM (20000 subsample)): C=3, class_weight=None (validation macro-F1: 0.7197)
+           precision  recall      f1  support
+Free-flow     0.9512  0.9401  0.9456    15910
+Moderate      0.7537  0.7846  0.7688     6403
+Heavy         0.5508  0.6154  0.5813     2608
+Severe        0.6987  0.5294  0.6024     1581
+Confusion matrix (rows = true, columns = predicted):
+                pred_Free-flow  pred_Moderate  pred_Heavy  pred_Severe
+true_Free-flow           14957            931          22            0
+true_Moderate              737           5024         617           25
+true_Heavy                   7            660        1605          336
+true_Severe                 23             51         670          837
+
+Reference (test): persistence 0.6111; majority-class 0.1876; Decision Tree 0.7449; Random Forest 0.7520; XGBoost 0.7555; forecast-then-band (XGBoost) 0.7568; PRD target >= 0.80
+Linear SVM:       macro-F1 0.7210
+RBF SVM:          macro-F1 0.7245
+--- svm_clf: ok in 429.6s
+
+--- forecast_band: src/baseline_forecast_then_band.py 
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:Oracle (true next volume, banded) � macro-F1: 0.9934, accuracy: 0.9959
+INFO:ml_models:Decision Tree (depth 10) � volume forecast, Test � RMSE: 71.87, MAE: 48.09, MAPE: 11.50%, R�: 0.9378
+INFO:ml_models:Decision Tree (depth 10) � forecast-then-band, Test � macro-F1: 0.7208, accuracy: 0.8454
+INFO:ml_models:Random Forest (200 trees, depth None) � volume forecast, Test � RMSE: 63.45, MAE: 42.65, MAPE: 10.19%, R�: 0.9515
+INFO:ml_models:Random Forest (200 trees, depth None) � forecast-then-band, Test � macro-F1: 0.7551, accuracy: 0.8669
+INFO:ml_models:XGBoost (depth 8, lr 0.1, 114 rounds) � volume forecast, Test � RMSE: 61.99, MAE: 41.81, MAPE: 9.98%, R�: 0.9537
+INFO:ml_models:XGBoost (depth 8, lr 0.1, 114 rounds) � forecast-then-band, Test � macro-F1: 0.7568, accuracy: 0.8687
+Forecast-then-band baseline: volume target = target_volume_next
+           precision  recall      f1  support
+Free-flow     0.9471  0.9470  0.9470    15910
+Moderate      0.7734  0.7607  0.7670     6403
+Heavy         0.5466  0.6051  0.5743     2608
+Severe        0.6314  0.5623  0.5948     1581
+Confusion matrix (rows = true, columns = predicted):
+                pred_Free-flow  pred_Moderate  pred_Heavy  pred_Severe
+true_Free-flow           15067            841           2            0
+true_Moderate              840           4871         651           41
+true_Heavy                   2            550        1578          478
+true_Severe                  0             36         656          889
+           precision  recall      f1  support
+Free-flow     0.9621  0.9497  0.9558    15910
+Moderate      0.8022  0.8124  0.8073     6403
+Heavy         0.5857  0.6630  0.6219     2608
+Severe        0.6873  0.5908  0.6354     1581
+Confusion matrix (rows = true, columns = predicted):
+                pred_Free-flow  pred_Moderate  pred_Heavy  pred_Severe
+true_Free-flow           15110            799           1            0
+true_Moderate              596           5202         586           19
+true_Heavy                   0            473        1729          406
+true_Severe                  0             11         636          934
+           precision  recall      f1  support
+Free-flow     0.9606  0.9538  0.9572    15910
+Moderate      0.8110  0.8076  0.8093     6403
+Heavy         0.5852  0.6679  0.6238     2608
+Severe        0.6908  0.5908  0.6369     1581
+Confusion matrix (rows = true, columns = predicted):
+                pred_Free-flow  pred_Moderate  pred_Heavy  pred_Severe
+true_Free-flow           15175            734           1            0
+true_Moderate              622           5171         592           18
+true_Heavy                   0            466        1742          400
+true_Severe                  0              5         642          934
+
+Reference (test): persistence 0.6111; majority-class 0.1876; Decision Tree 0.7449; Random Forest 0.7520; XGBoost 0.7555; Linear SVM 0.7210; PRD target >= 0.80
+Forecast-then-band, Decision Tree (depth 10): macro-F1 0.7208
+Forecast-then-band, Random Forest (200 trees, depth None): macro-F1 0.7551
+Forecast-then-band, XGBoost (depth 8, lr 0.1, 114 rounds): macro-F1 0.7568
+Oracle ceiling: macro-F1 0.9934
+--- forecast_band: ok in 153.0s
+
+--- accident_clf: src/train_accident_clf.py 
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+Training accident-risk classifiers on: target_accident_next
+train: 122491 rows, 1151 positives (0.94%)
+val: 26483 rows, 236 positives (0.89%)
+test: 26502 rows, 260 positives (0.98%)
+Model selection metric (validation): ROC-AUC
+
+Majority / constant score: test ROC-AUC 0.5000 by definition
+Persistence (current accident_count as the score): test ROC-AUC 0.5009, recall 0.012
+
+=== Logistic Regression � grid search (validation set) ===
+  {'C': 0.1} -> val ROC-AUC 0.5778
+  {'C': 1} -> val ROC-AUC 0.5781
+  {'C': 10} -> val ROC-AUC 0.5778
+Selected: {'C': 1} (val ROC-AUC 0.5781)
+
+Logistic Regression ({'C': 1}) � TEST ROC-AUC 0.6134, PR-AUC 0.0201; at val-chosen threshold 0.725: precision 0.028, recall 0.173 (TP 45, FP 1538, FN 215)
+
+=== Decision Tree � grid search (validation set) ===
+  {'max_depth': 3} -> val ROC-AUC 0.5719
+  {'max_depth': 5} -> val ROC-AUC 0.5359
+  {'max_depth': 8} -> val ROC-AUC 0.5238
+Selected: {'max_depth': 3} (val ROC-AUC 0.5719)
+
+Decision Tree ({'max_depth': 3}) � TEST ROC-AUC 0.6140, PR-AUC 0.0171; at val-chosen threshold 0.766: precision 0.035, recall 0.173 (TP 45, FP 1241, FN 215)
+
+=== Random Forest � grid search (validation set) ===
+  {'max_depth': 8} -> val ROC-AUC 0.5429
+  {'max_depth': 12} -> val ROC-AUC 0.5373
+Selected: {'max_depth': 8} (val ROC-AUC 0.5429)
+
+Random Forest ({'max_depth': 8}) � TEST ROC-AUC 0.6122, PR-AUC 0.0173; at val-chosen threshold 0.554: precision 0.024, recall 0.208 (TP 54, FP 2153, FN 206)
+
+=== XGBoost � grid search (validation set) ===
+  depth=3, trees=9 -> val ROC-AUC 0.5782
+  depth=5, trees=4 -> val ROC-AUC 0.5426
+Selected: {'max_depth': 3, 'trees': 9} (val ROC-AUC 0.5782)
+
+XGBoost ({'max_depth': 3, 'trees': 9}) � TEST ROC-AUC 0.6288, PR-AUC 0.0186; at val-chosen threshold 0.574: precision 0.026, recall 0.323 (TP 84, FP 3202, FN 176)
+
+=== Accident-risk summary (test) ===
+              model  val_auc  test_auc  test_pr_auc  threshold  precision  recall  TP   FP  FN
+Logistic Regression   0.5781    0.6134       0.0201     0.7250     0.0284  0.1731  45 1538 215
+      Decision Tree   0.5719    0.6140       0.0171     0.7659     0.0350  0.1731  45 1241 215
+      Random Forest   0.5429    0.6122       0.0173     0.5543     0.0245  0.2077  54 2153 206
+            XGBoost   0.5782    0.6288       0.0186     0.5739     0.0256  0.3231  84 3202 176
+
+PRD target: ROC-AUC >= 0.75
+--- accident_clf: ok in 38.7s
+
+--- cv_volume: src/cv_stability.py --task volume
+INFO:ml_models:  Dropped 1200 rows with NaN (24748 -> 23548)
+INFO:ml_models:  Dropped 0 rows with NaN (24748 -> 24748)
+INFO:ml_models:  Dropped 0 rows with NaN (24748 -> 24748)
+INFO:ml_models:Fold 1 Persistence � RMSE: 108.18, MAE: 73.82, MAPE: 16.80%, R�: 0.8615
+INFO:ml_models:Fold 1 Linear Regression � RMSE: 79.16, MAE: 57.27, MAPE: 15.96%, R�: 0.9258
+INFO:ml_models:Fold 1 Decision Tree (depth 10) � RMSE: 80.99, MAE: 53.83, MAPE: 13.64%, R�: 0.9224
+INFO:ml_models:Fold 1 Random Forest (200, depth None) � RMSE: 67.93, MAE: 46.28, MAPE: 11.87%, R�: 0.9454
+INFO:ml_models:Fold 1 XGBoost (depth 8, lr 0.1, 114 rounds) � RMSE: 67.41, MAE: 45.85, MAPE: 11.83%, R�: 0.9462
+INFO:ml_models:  Dropped 1200 rows with NaN (49496 -> 48296)
+INFO:ml_models:  Dropped 0 rows with NaN (24734 -> 24734)
+INFO:ml_models:  Dropped 0 rows with NaN (24734 -> 24734)
+INFO:ml_models:Fold 2 Persistence � RMSE: 105.48, MAE: 71.71, MAPE: 17.11%, R�: 0.8638
+INFO:ml_models:Fold 2 Linear Regression � RMSE: 80.80, MAE: 57.62, MAPE: 16.89%, R�: 0.9201
+INFO:ml_models:Fold 2 Decision Tree (depth 10) � RMSE: 79.67, MAE: 52.50, MAPE: 13.61%, R�: 0.9223
+INFO:ml_models:Fold 2 Random Forest (200, depth None) � RMSE: 68.94, MAE: 46.33, MAPE: 12.23%, R�: 0.9418
+INFO:ml_models:Fold 2 XGBoost (depth 8, lr 0.1, 114 rounds) � RMSE: 68.59, MAE: 46.13, MAPE: 12.06%, R�: 0.9424
+INFO:ml_models:  Dropped 1200 rows with NaN (74230 -> 73030)
+INFO:ml_models:  Dropped 0 rows with NaN (24746 -> 24746)
+INFO:ml_models:  Dropped 0 rows with NaN (24746 -> 24746)
+INFO:ml_models:Fold 3 Persistence � RMSE: 101.36, MAE: 68.97, MAPE: 16.88%, R�: 0.8611
+INFO:ml_models:Fold 3 Linear Regression � RMSE: 74.19, MAE: 53.51, MAPE: 16.40%, R�: 0.9256
+INFO:ml_models:Fold 3 Decision Tree (depth 10) � RMSE: 68.72, MAE: 46.29, MAPE: 12.10%, R�: 0.9362
+INFO:ml_models:Fold 3 Random Forest (200, depth None) � RMSE: 60.47, MAE: 40.73, MAPE: 10.64%, R�: 0.9506
+INFO:ml_models:Fold 3 XGBoost (depth 8, lr 0.1, 114 rounds) � RMSE: 58.75, MAE: 39.62, MAPE: 10.26%, R�: 0.9533
+INFO:ml_models:  Dropped 1200 rows with NaN (98976 -> 97776)
+INFO:ml_models:  Dropped 0 rows with NaN (24715 -> 24715)
+INFO:ml_models:  Dropped 0 rows with NaN (24715 -> 24715)
+INFO:ml_models:Fold 4 Persistence � RMSE: 105.93, MAE: 72.27, MAPE: 16.76%, R�: 0.8552
+INFO:ml_models:Fold 4 Linear Regression � RMSE: 79.11, MAE: 56.20, MAPE: 15.29%, R�: 0.9192
+INFO:ml_models:Fold 4 Decision Tree (depth 10) � RMSE: 75.83, MAE: 49.78, MAPE: 11.93%, R�: 0.9258
+INFO:ml_models:Fold 4 Random Forest (200, depth None) � RMSE: 65.53, MAE: 43.45, MAPE: 10.43%, R�: 0.9446
+INFO:ml_models:Fold 4 XGBoost (depth 8, lr 0.1, 114 rounds) � RMSE: 63.32, MAE: 42.13, MAPE: 10.16%, R�: 0.9483
+Time-series CV stability � task: volume, target: target_volume_next
+Training window: 123691 rows, 5072 timestamps, 5 blocks -> 4 folds
+
+--- Fold 1: train 24748 rows (2025-01-01 to 2025-01-22), test 24748 rows (2025-01-22 to 2025-02-12) ---
+
+--- Fold 2: train 49496 rows (2025-01-01 to 2025-02-12), test 24734 rows (2025-02-12 to 2025-03-05) ---
+
+--- Fold 3: train 74230 rows (2025-01-01 to 2025-03-05), test 24746 rows (2025-03-05 to 2025-03-26) ---
+
+--- Fold 4: train 98976 rows (2025-01-01 to 2025-03-26), test 24715 rows (2025-03-26 to 2025-04-16) ---
+
+=== volume: MAPE per fold (lower is better) ===
+fold                                         1        2        3        4
+model                                                                    
+Decision Tree (depth 10)               13.6413  13.6148  12.0954  11.9318
+Linear Regression                      15.9640  16.8913  16.3982  15.2869
+Persistence                            16.8005  17.1074  16.8803  16.7573
+Random Forest (200, depth None)        11.8722  12.2338  10.6431  10.4289
+XGBoost (depth 8, lr 0.1, 114 rounds)  11.8301  12.0595  10.2633  10.1632
+
+=== volume: MAPE across folds (mean, std) and cost ===
+                                          mean     std  best_fold  worst_fold    fit_s  predict_ms_per_1k_rows  std/mean
+model                                                                                                                   
+XGBoost (depth 8, lr 0.1, 114 rounds)  11.0790  1.0049    10.1632     12.0595   1.7938                  0.8667    0.0907
+Random Forest (200, depth None)        11.2945  0.8925    10.4289     12.2338  63.2656                 14.2868    0.0790
+Decision Tree (depth 10)               12.8208  0.9346    11.9318     13.6413   0.8473                  0.1956    0.0729
+Linear Regression                      16.1351  0.6806    15.2869     16.8913   0.1772                  0.1071    0.0422
+Persistence                            16.8864  0.1559    16.7573     17.1074   0.0000                  0.0000    0.0092
+
+Best fitted model per fold (ranking stability):
+fold
+1    XGBoost (depth 8, lr 0.1, 114 rounds)
+2    XGBoost (depth 8, lr 0.1, 114 rounds)
+3    XGBoost (depth 8, lr 0.1, 114 rounds)
+4    XGBoost (depth 8, lr 0.1, 114 rounds)
+
+Fold wins:
+model
+XGBoost (depth 8, lr 0.1, 114 rounds)    4
+
+Note: folds differ in both training size (expanding window) and test period, so std reflects data volume and drift together.
+--- cv_volume: ok in 270.3s
+
+--- cv_travel_time: src/cv_stability.py --task travel_time
+INFO:ml_models:  Dropped 1200 rows with NaN (24748 -> 23548)
+INFO:ml_models:  Dropped 0 rows with NaN (24748 -> 24748)
+INFO:ml_models:  Dropped 0 rows with NaN (24748 -> 24748)
+INFO:ml_models:Fold 1 Persistence � RMSE: 1.79, MAE: 0.70, MAPE: 14.26%, R�: 0.5547
+INFO:ml_models:Fold 1 Linear Regression � RMSE: 1.44, MAE: 0.69, MAPE: 18.26%, R�: 0.7121
+INFO:ml_models:Fold 1 Decision Tree (depth 8) � RMSE: 1.43, MAE: 0.57, MAPE: 12.15%, R�: 0.7144
+INFO:ml_models:Fold 1 Random Forest (200, depth 10) � RMSE: 1.22, MAE: 0.50, MAPE: 10.65%, R�: 0.7946
+INFO:ml_models:Fold 1 XGBoost (depth 4, lr 0.05, 439 rounds) � RMSE: 1.18, MAE: 0.48, MAPE: 10.06%, R�: 0.8062
+INFO:ml_models:  Dropped 1200 rows with NaN (49496 -> 48296)
+INFO:ml_models:  Dropped 0 rows with NaN (24734 -> 24734)
+INFO:ml_models:  Dropped 0 rows with NaN (24734 -> 24734)
+INFO:ml_models:Fold 2 Persistence � RMSE: 1.69, MAE: 0.65, MAPE: 13.47%, R�: 0.5763
+INFO:ml_models:Fold 2 Linear Regression � RMSE: 1.43, MAE: 0.74, MAPE: 19.96%, R�: 0.6963
+INFO:ml_models:Fold 2 Decision Tree (depth 8) � RMSE: 1.41, MAE: 0.60, MAPE: 13.11%, R�: 0.7042
+INFO:ml_models:Fold 2 Random Forest (200, depth 10) � RMSE: 1.22, MAE: 0.53, MAPE: 11.47%, R�: 0.7789
+INFO:ml_models:Fold 2 XGBoost (depth 4, lr 0.05, 439 rounds) � RMSE: 1.18, MAE: 0.50, MAPE: 10.81%, R�: 0.7923
+INFO:ml_models:  Dropped 1200 rows with NaN (74230 -> 73030)
+INFO:ml_models:  Dropped 0 rows with NaN (24746 -> 24746)
+INFO:ml_models:  Dropped 0 rows with NaN (24746 -> 24746)
+INFO:ml_models:Fold 3 Persistence � RMSE: 1.63, MAE: 0.61, MAPE: 12.99%, R�: 0.4970
+INFO:ml_models:Fold 3 Linear Regression � RMSE: 1.32, MAE: 0.62, MAPE: 16.73%, R�: 0.6675
+INFO:ml_models:Fold 3 Decision Tree (depth 8) � RMSE: 1.26, MAE: 0.51, MAPE: 11.59%, R�: 0.6999
+INFO:ml_models:Fold 3 Random Forest (200, depth 10) � RMSE: 1.08, MAE: 0.44, MAPE: 9.83%, R�: 0.7802
+INFO:ml_models:Fold 3 XGBoost (depth 4, lr 0.05, 439 rounds) � RMSE: 1.05, MAE: 0.41, MAPE: 9.01%, R�: 0.7920
+INFO:ml_models:  Dropped 1200 rows with NaN (98976 -> 97776)
+INFO:ml_models:  Dropped 0 rows with NaN (24715 -> 24715)
+INFO:ml_models:  Dropped 0 rows with NaN (24715 -> 24715)
+INFO:ml_models:Fold 4 Persistence � RMSE: 1.62, MAE: 0.64, MAPE: 13.36%, R�: 0.5781
+INFO:ml_models:Fold 4 Linear Regression � RMSE: 1.37, MAE: 0.69, MAPE: 18.84%, R�: 0.6982
+INFO:ml_models:Fold 4 Decision Tree (depth 8) � RMSE: 1.21, MAE: 0.51, MAPE: 11.52%, R�: 0.7663
+INFO:ml_models:Fold 4 Random Forest (200, depth 10) � RMSE: 1.13, MAE: 0.47, MAPE: 10.37%, R�: 0.7943
+INFO:ml_models:Fold 4 XGBoost (depth 4, lr 0.05, 439 rounds) � RMSE: 1.06, MAE: 0.44, MAPE: 9.62%, R�: 0.8200
+Time-series CV stability � task: travel_time, target: target_travel_time_next
+Training window: 123691 rows, 5072 timestamps, 5 blocks -> 4 folds
+
+--- Fold 1: train 24748 rows (2025-01-01 to 2025-01-22), test 24748 rows (2025-01-22 to 2025-02-12) ---
+
+--- Fold 2: train 49496 rows (2025-01-01 to 2025-02-12), test 24734 rows (2025-02-12 to 2025-03-05) ---
+
+--- Fold 3: train 74230 rows (2025-01-01 to 2025-03-05), test 24746 rows (2025-03-05 to 2025-03-26) ---
+
+--- Fold 4: train 98976 rows (2025-01-01 to 2025-03-26), test 24715 rows (2025-03-26 to 2025-04-16) ---
+
+=== travel_time: RMSE per fold (lower is better) ===
+fold                                         1       2       3       4
+model                                                                 
+Decision Tree (depth 8)                 1.4331  1.4106  1.2577  1.2083
+Linear Regression                       1.4389  1.4293  1.3239  1.3731
+Persistence                             1.7895  1.6881  1.6284  1.6234
+Random Forest (200, depth 10)           1.2154  1.2195  1.0765  1.1335
+XGBoost (depth 4, lr 0.05, 439 rounds)  1.1806  1.1818  1.0472  1.0603
+
+=== travel_time: RMSE across folds (mean, std) and cost ===
+                                          mean     std  best_fold  worst_fold    fit_s  predict_ms_per_1k_rows  std/mean
+model                                                                                                                   
+XGBoost (depth 4, lr 0.05, 439 rounds)  1.1175  0.0738     1.0472      1.1818   2.5238                  1.5815    0.0660
+Random Forest (200, depth 10)           1.1612  0.0690     1.0765      1.2195  37.6743                  4.2441    0.0594
+Decision Tree (depth 8)                 1.3274  0.1112     1.2083      1.4331   0.8257                  0.1912    0.0838
+Linear Regression                       1.3913  0.0535     1.3239      1.4389   0.1939                  0.1117    0.0384
+Persistence                             1.6824  0.0772     1.6234      1.7895   0.0000                  0.0000    0.0459
+
+Best fitted model per fold (ranking stability):
+fold
+1    XGBoost (depth 4, lr 0.05, 439 rounds)
+2    XGBoost (depth 4, lr 0.05, 439 rounds)
+3    XGBoost (depth 4, lr 0.05, 439 rounds)
+4    XGBoost (depth 4, lr 0.05, 439 rounds)
+
+Fold wins:
+model
+XGBoost (depth 4, lr 0.05, 439 rounds)    4
+
+Note: folds differ in both training size (expanding window) and test period, so std reflects data volume and drift together.
+--- cv_travel_time: ok in 169.8s
+
+--- cv_congestion: src/cv_stability.py --task congestion
+INFO:ml_models:  Dropped 1200 rows with NaN (24748 -> 23548)
+INFO:ml_models:  Dropped 0 rows with NaN (24748 -> 24748)
+INFO:ml_models:  Dropped 0 rows with NaN (24748 -> 24748)
+INFO:ml_models:Fold 1 Persistence � macro-F1: 0.6131, accuracy: 0.7751
+INFO:ml_models:Fold 1 Decision Tree (depth 10) � macro-F1: 0.7142, accuracy: 0.8347
+INFO:ml_models:Fold 1 Random Forest (100, depth 15) � macro-F1: 0.7507, accuracy: 0.8591
+INFO:ml_models:Fold 1 XGBoost (depth 6, balanced, 423 trees) � macro-F1: 0.7465, accuracy: 0.8540
+INFO:ml_models:  Dropped 1200 rows with NaN (49496 -> 48296)
+INFO:ml_models:  Dropped 0 rows with NaN (24734 -> 24734)
+INFO:ml_models:  Dropped 0 rows with NaN (24734 -> 24734)
+INFO:ml_models:Fold 2 Persistence � macro-F1: 0.6221, accuracy: 0.7899
+INFO:ml_models:Fold 2 Decision Tree (depth 10) � macro-F1: 0.7042, accuracy: 0.8346
+INFO:ml_models:Fold 2 Random Forest (100, depth 15) � macro-F1: 0.7316, accuracy: 0.8545
+INFO:ml_models:Fold 2 XGBoost (depth 6, balanced, 423 trees) � macro-F1: 0.7223, accuracy: 0.8392
+INFO:ml_models:  Dropped 1200 rows with NaN (74230 -> 73030)
+INFO:ml_models:  Dropped 0 rows with NaN (24746 -> 24746)
+INFO:ml_models:  Dropped 0 rows with NaN (24746 -> 24746)
+INFO:ml_models:Fold 3 Persistence � macro-F1: 0.6013, accuracy: 0.7930
+INFO:ml_models:Fold 3 Decision Tree (depth 10) � macro-F1: 0.7306, accuracy: 0.8628
+INFO:ml_models:Fold 3 Random Forest (100, depth 15) � macro-F1: 0.7516, accuracy: 0.8782
+INFO:ml_models:Fold 3 XGBoost (depth 6, balanced, 423 trees) � macro-F1: 0.7507, accuracy: 0.8750
+INFO:ml_models:  Dropped 1200 rows with NaN (98976 -> 97776)
+INFO:ml_models:  Dropped 0 rows with NaN (24715 -> 24715)
+INFO:ml_models:  Dropped 0 rows with NaN (24715 -> 24715)
+INFO:ml_models:Fold 4 Persistence � macro-F1: 0.6210, accuracy: 0.7902
+INFO:ml_models:Fold 4 Decision Tree (depth 10) � macro-F1: 0.7365, accuracy: 0.8597
+INFO:ml_models:Fold 4 Random Forest (100, depth 15) � macro-F1: 0.7558, accuracy: 0.8734
+INFO:ml_models:Fold 4 XGBoost (depth 6, balanced, 423 trees) � macro-F1: 0.7559, accuracy: 0.8703
+Time-series CV stability � task: congestion, target: target_congestion_next
+Training window: 123691 rows, 5072 timestamps, 5 blocks -> 4 folds
+
+--- Fold 1: train 24748 rows (2025-01-01 to 2025-01-22), test 24748 rows (2025-01-22 to 2025-02-12) ---
+
+--- Fold 2: train 49496 rows (2025-01-01 to 2025-02-12), test 24734 rows (2025-02-12 to 2025-03-05) ---
+
+--- Fold 3: train 74230 rows (2025-01-01 to 2025-03-05), test 24746 rows (2025-03-05 to 2025-03-26) ---
+
+--- Fold 4: train 98976 rows (2025-01-01 to 2025-03-26), test 24715 rows (2025-03-26 to 2025-04-16) ---
+
+=== congestion: MACRO_F1 per fold (higher is better) ===
+fold                                         1       2       3       4
+model                                                                 
+Decision Tree (depth 10)                0.7142  0.7042  0.7306  0.7365
+Persistence                             0.6131  0.6221  0.6013  0.6210
+Random Forest (100, depth 15)           0.7507  0.7316  0.7516  0.7558
+XGBoost (depth 6, balanced, 423 trees)  0.7465  0.7223  0.7507  0.7559
+
+=== congestion: MACRO_F1 across folds (mean, std) and cost ===
+                                          mean     std  best_fold  worst_fold    fit_s  predict_ms_per_1k_rows  std/mean
+model                                                                                                                   
+Random Forest (100, depth 15)           0.7474  0.0108     0.7558      0.7316   3.2650                  2.6222    0.0144
+XGBoost (depth 6, balanced, 423 trees)  0.7439  0.0149     0.7559      0.7223  12.2412                  8.9643    0.0200
+Decision Tree (depth 10)                0.7214  0.0149     0.7365      0.7042   0.9888                  0.1913    0.0206
+Persistence                             0.6144  0.0096     0.6221      0.6013   0.0000                  0.0000    0.0156
+
+Best fitted model per fold (ranking stability):
+fold
+1             Random Forest (100, depth 15)
+2             Random Forest (100, depth 15)
+3             Random Forest (100, depth 15)
+4    XGBoost (depth 6, balanced, 423 trees)
+
+Fold wins:
+model
+Random Forest (100, depth 15)             3
+XGBoost (depth 6, balanced, 423 trees)    1
+
+Note: folds differ in both training size (expanding window) and test period, so std reflects data volume and drift together.
+--- cv_congestion: ok in 74.3s
+
+--- export: src/export_models.py 
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:volume Test � RMSE: 61.99, MAE: 41.81, MAPE: 9.98%, R�: 0.9537
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:travel_time Test � RMSE: 1.09, MAE: 0.45, MAPE: 9.53%, R�: 0.8260
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:congestion Test � macro-F1: 0.7520, accuracy: 0.8666
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+
+============================================================
+EXPORT: volume � XGBoost regressor
+============================================================
+Reproduces earlier result? mape = 9.9793 (expected about 9.98) -> OK
+Saved models\volume_model.joblib (0.7 MB)
+Reload check � identical predictions on the test slice: True
+Scaler check � max |difference| vs training pipeline: 0.00e+00
+
+============================================================
+EXPORT: travel_time � XGBoost regressor
+============================================================
+Reproduces earlier result? rmse = 1.0937 (expected about 1.09) -> OK
+Saved models\travel_time_model.joblib (0.2 MB)
+Reload check � identical predictions on the test slice: True
+Scaler check � max |difference| vs training pipeline: 0.00e+00
+
+============================================================
+EXPORT: congestion � Random Forest classifier
+============================================================
+Reproduces earlier result? macro_f1 = 0.7520 (expected about 0.752) -> OK
+Saved models\congestion_model.joblib (15.6 MB)
+Reload check � identical predictions on the test slice: True
+Scaler check � max |difference| vs training pipeline: 0.00e+00
+
+============================================================
+EXPORT: accident � XGBoost classifier
+============================================================
+accident Test � ROC-AUC 0.6288, PR-AUC 0.0186
+Reproduces earlier result? roc_auc = 0.6288 (expected about 0.6288) -> OK
+Saved models\accident_model.joblib (0.0 MB)
+Reload check � identical predictions on the test slice: True
+Scaler check � max |difference| vs training pipeline: 0.00e+00
+
+=== Export summary ===
+       task                    model  size_mb   mape  target   rmse  macro_f1  roc_auc
+     volume        XGBoost regressor      0.7 9.9793     MET    NaN       NaN      NaN
+travel_time        XGBoost regressor      0.2    NaN     n/a 1.0937       NaN      NaN
+ congestion Random Forest classifier     15.6    NaN NOT MET    NaN     0.752      NaN
+   accident       XGBoost classifier      0.0    NaN NOT MET    NaN       NaN   0.6288
+
+Files are in models/ � one .joblib bundle and one model card per task.
+--- export: ok in 21.5s

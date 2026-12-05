@@ -3,7 +3,7 @@
 **Model:** XGBoost classifier  
 **Config:** n_estimators=9, max_depth=3, learning_rate=0.05, scale_pos_weight=neg/pos, seed 42  
 **Target:** `target_accident_next`  
-**Created:** 2026-12-05 11:12 UTC  
+**Created:** 2026-12-05 12:20 UTC  
 **File:** `models/accident_model.joblib` (model + scaler + feature list in one bundle)
 
 ## Training data
