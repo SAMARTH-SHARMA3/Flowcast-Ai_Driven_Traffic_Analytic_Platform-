@@ -571,3 +571,8 @@ which is why macro-F1 is the headline metric. Persistence errors are
 almost entirely single-step (e.g. Heavy ↔ Moderate/Severe); its weakest
 classes are Heavy (F1 0.40) and Severe (0.48). The PRD target is
 macro-F1 ≥ 0.80.
+
+
+### Selection and stability.
+
+ Hyperparameters were tuned on a single chronological validation slice (not a CV-based search, a simplification relative to PRD 11.3). Stability of the selected configurations was then measured with forward-chaining time-series CV on the training window (4 expanding folds; validation and test slices untouched). For volume and travel time, XGBoost ranked first in all 4 folds (MAPE 11.08 ± 1.00%, RMSE 1.118 ± 0.074) and is the cheapest to fit and score among the strong models; Random Forest was within 0.04 to 0.4 MAPE points in each volume fold but 32x slower to fit. For congestion, Random Forest and XGBoost were statistically tied (CV macro-F1 0.7474 ± 0.011 vs 0.7439 ± 0.015); Random Forest was chosen on cost. The ordering of all model families was identical in every fold. Folds differ in training size and test period, so the spread reflects both.
