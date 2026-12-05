@@ -7,3 +7,4 @@ pyyaml
 pyarrow==21.0.0
 statsmodels
 xgboost
+ipykernel

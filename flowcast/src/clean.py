@@ -108,7 +108,7 @@ def impute_missing(t: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
     impute.
     """
     t["hour"] = pd.to_datetime(t["time"], format="%H:%M").dt.hour
-    t["day_of_week"] = pd.to_datetime(t["date"]).dt.dayofweek  # 0=Monday
+    t["day_of_week"] = pd.to_datetime(t["date"]).dt.day_of_week  # 0=Monday
 
     for col in cols:
         n_before = t[col].isnull().sum()

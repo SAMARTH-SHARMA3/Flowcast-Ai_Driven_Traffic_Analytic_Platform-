@@ -47,7 +47,6 @@ X_train, X_val, X_test, y_train, y_val, y_test, scaler = prepare_model_data(
 # ============================================================
 select_metric = "mape" if args.target == "volume" else "rmse"
 print(f"Model selection metric (validation): {select_metric.upper()}")
-print("  Decision Tree (depth=8):      RMSE 1.28, R² 0.7611")
 
 
 # Depth grid is target-specific: for travel_time the first run showed
@@ -55,6 +54,7 @@ print("  Decision Tree (depth=8):      RMSE 1.28, R² 0.7611")
 # edge, depth 10), so shallower depths are added for that target.
 # Volume keeps its original grid so its documented results stay
 # reproducible.
+n_grid = [50, 100, 200]
 depth_grid = [10, 15, None] if args.target == "volume" else [5, 8, 10, 15, None]
 
 # ============================================================
@@ -63,7 +63,7 @@ depth_grid = [10, 15, None] if args.target == "volume" else [5, 8, 10, 15, None]
 # ============================================================
 print("\n=== Random Forest — hyperparameter search (validation set) ===")
 rf_results = []
-for n_est in [50, 100, 200]:
+for n_est in n_grid:
     for depth in depth_grid:
         rf = RandomForestRegressor(
             n_estimators=n_est, max_depth=depth, random_state=42, n_jobs=-1
@@ -89,6 +89,9 @@ print(f"\nSelected: n_estimators={best_n}, max_depth={best_depth} "
 # forest might do better — worth widening the grid and rerunning.
 if best_depth == depth_grid[0]:
     print(f"NOTE: best depth ({best_depth}) is at the lower edge of the grid — consider trying shallower depths.")
+if best_n == n_grid[-1]:
+    print(f"NOTE: best n_estimators ({best_n}) is the largest tried — check whether validation scores "
+          "above are flat before adding more trees.")
 
 # ============================================================
 # Final model at the selected config — evaluated on TEST
@@ -115,11 +118,14 @@ print(importances_rf.head(10))
 # ============================================================
 print("\nComparison across models so far (test set):")
 if args.target == "volume":
+    print("  Persistence:                  MAPE 16.73%")
     print("  Linear Regression (sklearn):  MAPE 15.19%")
     print("  Linear Regression (scratch):  MAPE 15.35%")
     print("  Decision Tree (depth=10):     MAPE 11.50%")
     print(f"  Random Forest:                MAPE {metrics_rf['mape']:.2f}%")
 else:
+    print("  Persistence:                  RMSE 1.70, R² 0.5788")
     print("  Linear Regression (sklearn):  RMSE 1.38, R² 0.7233")
     print("  Linear Regression (scratch):  RMSE 1.38, R² 0.7233")
+    print("  Decision Tree (depth=8):      RMSE 1.28, R² 0.7611")
     print(f"  Random Forest:                RMSE {metrics_rf['rmse']:.2f}, R² {metrics_rf['r2']:.4f}")

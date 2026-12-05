@@ -6,9 +6,9 @@ SVM baselines for target_congestion_next (4-class).
     kernel SVMs scale ~O(n^2), so the full 122k rows are impractical.
 
 Usage:
-    python src/train_svm_clf.py                    # both, RBF on 10,000 rows
+    python src/train_svm_clf.py                    # both, RBF on 20,000 rows (reported result)
     python src/train_svm_clf.py --skip-linear      # RBF only (linear result already known)
-    python src/train_svm_clf.py --n-sub 20000      # larger RBF subsample (slower)
+    python src/train_svm_clf.py --n-sub 10000      # smaller, faster RBF subsample
 
 Loads pre-split data from data/processed/model_data_congestion.pkl
 (produced by ml_models.py).
@@ -29,7 +29,7 @@ from ml_models import (
 )
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--n-sub", type=int, default=10000,
+parser.add_argument("--n-sub", type=int, default=20000,
                     help="Rows in the stratified training subsample for the RBF SVM")
 parser.add_argument("--skip-linear", action="store_true",
                     help="Skip the linear SVM and run only the RBF SVM")
@@ -55,9 +55,10 @@ y_train, y_val, y_test = np.asarray(y_train), np.asarray(y_val), np.asarray(y_te
 print("Model selection metric (validation): MACRO-F1")
 
 weight_grid = [None, "balanced"]
+# Linear SVM: C barely matters (val macro-F1 0.7042-0.7049 over C = 0.1-10).
 LINEAR_C_GRID = [0.1, 1, 10]
-# Linear SVM showed C barely matters (val macro-F1 0.7042-0.7049 over C = 0.1-10),
-# so the slow RBF grid skips the smallest C.
+# RBF SVM: C matters a lot (C = 10 overfits; the best C is mid-grid), so the
+# grid is wider and bracketed on both sides.
 RBF_C_GRID = [0.1, 0.3, 1, 3, 10]
 
 
@@ -134,7 +135,6 @@ X_sub, _, y_sub, _ = train_test_split(
     X_train, y_train, train_size=args.n_sub, stratify=y_train, random_state=42
 )
 print(f"\nRBF SVM trains on a stratified subsample: {len(y_sub)} of {len(y_train)} training rows")
-print("Subsample class counts:", dict(zip(*np.unique(y_sub, return_counts=True))))
 print("Subsample class counts:", {k: int(v) for k, v in zip(*np.unique(y_sub, return_counts=True))})
 
 best_rbf, rbf_final, res_rbf = run_family(
