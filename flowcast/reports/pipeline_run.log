@@ -1,0 +1,81 @@
+
+==============================================================================
+Run started 2026-12-05 16:42:23  python=S:\flowcast_\Flowcast-Ai_Driven_Traffic_Analytic_Platform-\flowcast\.venv\Scripts\python.exe
+
+--- export: src/export_models.py 
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:volume Test � RMSE: 61.99, MAE: 41.81, MAPE: 9.98%, R�: 0.9537
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:travel_time Test � RMSE: 1.09, MAE: 0.45, MAPE: 9.53%, R�: 0.8260
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+INFO:ml_models:congestion Test � macro-F1: 0.7520, accuracy: 0.8666
+INFO:ml_models:  Dropped 1200 rows with NaN (123691 -> 122491)
+INFO:ml_models:  Dropped 0 rows with NaN (26483 -> 26483)
+INFO:ml_models:  Dropped 0 rows with NaN (26502 -> 26502)
+
+============================================================
+EXPORT: volume � XGBoost regressor
+============================================================
+Reproduces earlier result? mape = 9.9793 (expected about 9.98) -> OK
+Saved models\volume_model.joblib (0.7 MB)
+Reload check � identical predictions on the test slice: True
+Scaler check � max |difference| vs training pipeline: 0.00e+00
+
+============================================================
+EXPORT: travel_time � XGBoost regressor
+============================================================
+Reproduces earlier result? rmse = 1.0937 (expected about 1.09) -> OK
+Saved models\travel_time_model.joblib (0.2 MB)
+Reload check � identical predictions on the test slice: True
+Scaler check � max |difference| vs training pipeline: 0.00e+00
+
+============================================================
+EXPORT: congestion � Random Forest classifier
+============================================================
+Reproduces earlier result? macro_f1 = 0.7520 (expected about 0.752) -> OK
+Saved models\congestion_model.joblib (15.6 MB)
+Reload check � identical predictions on the test slice: True
+Scaler check � max |difference| vs training pipeline: 0.00e+00
+
+============================================================
+EXPORT: accident � XGBoost classifier
+============================================================
+accident Test � ROC-AUC 0.6288, PR-AUC 0.0186
+Reproduces earlier result? roc_auc = 0.6288 (expected about 0.6288) -> OK
+Saved models\accident_model.joblib (0.0 MB)
+Reload check � identical predictions on the test slice: True
+Scaler check � max |difference| vs training pipeline: 0.00e+00
+
+=== Export summary ===
+       task                    model  size_mb   mape  target   rmse  macro_f1  roc_auc
+     volume        XGBoost regressor      0.7 9.9793     MET    NaN       NaN      NaN
+travel_time        XGBoost regressor      0.2    NaN     n/a 1.0937       NaN      NaN
+ congestion Random Forest classifier     15.6    NaN NOT MET    NaN     0.752      NaN
+   accident       XGBoost classifier      0.0    NaN NOT MET    NaN       NaN   0.6288
+
+Files are in models/ � one .joblib bundle and one model card per task.
+--- export: ok in 23.1s
+
+==============================================================================
+Run started 2026-12-05 16:43:29  python=S:\flowcast_\Flowcast-Ai_Driven_Traffic_Analytic_Platform-\flowcast\.venv\Scripts\python.exe
+
+--- ingest: src/ingest.py 
+INFO:ingest:Loaded calendar_events.csv: 151 rows, 2025-01-01 to 2025-05-31
+INFO:ingest:weather_observations.csv: 167 missing temperature, 111 missing visibility
+INFO:ingest:weather_condition has 13 distinct raw values (needs harmonising in clean.py): ['CLEAR', 'Clear', 'Cloudy', 'FOG', 'Fog', 'Overcast', 'RAIN', 'Rain', 'clear', 'cloudy', 'foggy', 'rain ', 'rainy']
+INFO:ingest:Loaded weather_observations.csv: 10872 rows, stations: ['WS-CENTRAL', 'WS-NORTH', 'WS-SOUTH']
+WARNING:ingest:traffic_sensor_log.csv: 1767 key-level duplicate rows (road_id+date+time)
+WARNING:ingest:Rule-based outliers � negative volume: 241, speed>200: 237, occupancy>100: 234
+WARNING:ingest:traffic_volume: 4387 missing (2.5%)
+WARNING:ingest:avg_speed: 4382 missing (2.5%)
+WARNING:ingest:occupancy: 4383 missing (2.5%)
+WARNING:ingest:congestion_level: 26883 missing (15.1%)
+INFO:ingest:Loaded traffic_sensor_log.csv: 178468 rows, 25 road segments
+INFO:ingest:Ingestion complete � calendar=151 rows, weather=10872 rows, traffic=178468 rows
+--- ingest: ok in 1.5s

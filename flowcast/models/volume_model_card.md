@@ -3,7 +3,7 @@
 **Model:** XGBoost regressor  
 **Config:** n_estimators=114, max_depth=8, learning_rate=0.1, tree_method=hist, seed 42  
 **Target:** `target_volume_next`  
-**Created:** 2026-12-05 11:05 UTC  
+**Created:** 2026-12-05 11:12 UTC  
 **File:** `models/volume_model.joblib` (model + scaler + feature list in one bundle)
 
 ## Training data

@@ -3,7 +3,7 @@
 **Model:** Random Forest classifier  
 **Config:** n_estimators=100, max_depth=15, class_weight=None, seed 42  
 **Target:** `target_congestion_next`  
-**Created:** 2026-12-05 11:05 UTC  
+**Created:** 2026-12-05 11:12 UTC  
 **File:** `models/congestion_model.joblib` (model + scaler + feature list in one bundle)
 
 ## Training data
