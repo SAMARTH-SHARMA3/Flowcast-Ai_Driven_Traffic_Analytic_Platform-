@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -38,8 +39,8 @@ def load_runs() -> pd.DataFrame:
     for f in sorted(REPORTS.glob("dl_run_*.json")):
         j = json.loads(f.read_text())
         cfg = j["config"]
-        if "smoke" in f.name:
-            continue
+        if "smoke" in f.name or re.search(r"_s\d+$", f.stem):
+            continue                                  # skip smoke tests and seed-repeat runs
         rows.append({**{k: cfg[k] for k in KEYS}, "tag": f.stem[len("dl_run_"):],
                      "best_epoch": j["best_epoch"],
                      "val_rmse": j["val"]["all"]["rmse"], "val_mape": j["val"]["all"]["mape"]})
