@@ -1,6 +1,11 @@
 {
-  "built_at": "2026-12-06T08:10:03+00:00",
+  "built_at": "2026-12-06T09:28:39+00:00",
   "alpha": 0.1,
+  "interval_methods": {
+    "pred_volume_gru": "scaled_lin",
+    "pred_volume_xgb": "band",
+    "pred_travel_time": "band"
+  },
   "val_rows": 26483,
   "test_rows": 26502,
   "gru": {

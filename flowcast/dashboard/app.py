@@ -207,10 +207,12 @@ def date_window(g: pd.DataFrame, key: str, default_days: int = 3):
 def view_confidence(pred, g, cov, meta):
     st.header("Prediction confidence")
     alpha = meta["alpha"]
-    st.caption(f"Split-conformal {1 - alpha:.0%} intervals: per road, the half-width is a quantile of "
-               "validation-set errors (the test set is never used to size them). The guarantee "
-               "assumes exchangeable data, which a time series only approximates, so coverage is "
-               "measured on the test period below.")
+    methods = meta.get("interval_methods", {})
+    st.caption(f"Split-conformal {1 - alpha:.0%} intervals: each half-width is a quantile of "
+               "validation-set errors (the test set is never used to size them). The width method was "
+               "chosen per forecast by a rule fixed in advance (see reports/conformal_selection.csv). "
+               "The guarantee assumes exchangeable data, which a time series only approximates, so "
+               "coverage is measured on the test period below.")
     label = st.sidebar.radio("Forecast", list(QUANTITIES), key="q_conf")
     col, ycol, unit, colour = QUANTITIES[label]
     dec = 2 if unit == "minutes" else 0          # whole vehicles, hundredths of a minute
@@ -257,6 +259,24 @@ def view_confidence(pred, g, cov, meta):
     st.plotly_chart(fig2, width="stretch", theme=None)
     st.caption("Each dot is one road, sorted from lowest to highest coverage. The axis is zoomed "
                "to the data range, not drawn from zero.")
+    lvl = read_csv("coverage_by_level.csv")
+    if lvl is not None and (lvl["quantity"] == col).any():
+        lv = lvl[lvl["quantity"] == col].sort_values("band")
+        st.subheader("Is it equally reliable at quiet and busy times? (test period)")
+        names = [f"{r.pred_from:,.{dec}f} to {r.pred_to:,.{dec}f}" for r in lv.itertuples()]
+        fig3 = go.Figure()
+        fig3.add_hline(y=float(lv["nominal"].iloc[0]), line=dict(color=INK, width=1.5, dash="dash"))
+        fig3.add_trace(go.Scatter(x=names, y=lv["coverage"], mode="markers", name="Measured coverage",
+                                  marker=dict(color=colour, size=11, line=dict(color=SURFACE, width=2)),
+                                  hovertemplate="%{x}: %{y:.1%}<extra></extra>"))
+        fig3.add_trace(go.Scatter(x=[None], y=[None], mode="lines", name=f"Promised {lv['nominal'].iloc[0]:.0%}",
+                                  line=dict(color=INK, width=1.5, dash="dash")))
+        style(fig3, "share inside the interval", 300).update_layout(hovermode="closest")
+        fig3.update_xaxes(title_text=f"forecast level ({unit}), fifths of the test windows, lowest to highest")
+        lo3 = min(float(lv["coverage"].min()), float(lv["nominal"].iloc[0])) - 0.02
+        fig3.update_yaxes(range=[lo3, max(1.0, float(lv["coverage"].max()) + 0.02)], tickformat=".0%")
+        st.plotly_chart(fig3, width="stretch", theme=None)
+        st.caption(f"Width method: {lv['method'].iloc[0]}. The axis is zoomed to the data range, not drawn from zero.")
     with st.expander("Show the data table"):
         t = w[["timestamp", "target_timestamp", col, f"{col}_lo", f"{col}_hi", ycol]].copy()
         nums = [col, f"{col}_lo", f"{col}_hi", ycol]

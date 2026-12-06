@@ -45,6 +45,7 @@ import torch
 from sklearn.metrics import f1_score, roc_auc_score
 
 import dl_model as dm
+import conformal as cf
 import ml_models as m
 import sequences as sq
 
@@ -226,9 +227,26 @@ def main() -> None:
 
     pairs = [("pred_volume_gru", "y_volume"), ("pred_volume_xgb", "y_volume"),
              ("pred_travel_time", "y_travel_time")]
+    chosen, sel_parts = {}, []
     for pred, y in pairs:
-        test = add_interval(test, val, pred, y, args.alpha)
+        chosen[pred], tbl = cf.select(val, pred, y, args.alpha)      # pre-declared rule, validation only
+        sel_parts.append(tbl)
+        test = cf.apply(test, val, pred, y, args.alpha, chosen[pred])
+    sel = pd.concat(sel_parts, ignore_index=True)
+    print("\nInterval method chosen on a time-split of VALIDATION (rule in src/conformal.py):")
+    for pred, _ in pairs:
+        t = sel[sel["quantity"] == pred]
+        print(f"  {pred:<18} -> {chosen[pred]}")
+        for _, r in t.iterrows():
+            print(f"      {r['method']:<12} overall {r['overall']:.3f}  worst-band deviation {r['worst_dev']:.3f}"
+                  f"  width {r['mean_width']:.1f}  {'qualifies' if r['qualifies'] else 'rejected (overall coverage)'}"
+                  f"{'  <- chosen' if r['chosen'] else ''}")
     cov = coverage_table(test, pairs, args.alpha)
+    lvl = cf.level_table(test, pairs, chosen, args.alpha)
+    print("\nTEST coverage by predicted level (quintile bands; nominal %.0f%%):" % (100 * (1 - args.alpha)))
+    for pred, _ in pairs:
+        g = lvl[lvl["quantity"] == pred]
+        print(f"  {pred:<18} " + "  ".join(f"{c:.3f}" for c in g["coverage"]))
 
     print(f"\nInterval coverage on TEST (nominal {1 - args.alpha:.0%}, calibrated on validation only):")
     for _, row in cov[cov["scope"] == "all"].iterrows():
@@ -240,8 +258,11 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     test.to_parquet(OUT / "predictions_test.parquet", index=False)
     cov.to_csv(OUT / "coverage.csv", index=False)
+    lvl.to_csv(OUT / "coverage_by_level.csv", index=False)
+    Path("reports").mkdir(exist_ok=True)
+    sel.to_csv("reports/conformal_selection.csv", index=False)
     meta = {"built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "alpha": args.alpha, "val_rows": len(val), "test_rows": len(test),
+            "alpha": args.alpha, "interval_methods": chosen, "val_rows": len(val), "test_rows": len(test),
             "gru": gru_info, "congestion_classes": test.attrs.get("classes"),
             "accident_threshold": test.attrs.get("accident_threshold"),
             "python": platform.python_version(), "torch": torch.__version__,
