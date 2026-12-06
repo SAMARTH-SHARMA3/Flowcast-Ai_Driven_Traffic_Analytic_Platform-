@@ -1,0 +1,37 @@
+{
+  "built_at": "2026-12-06T08:10:03+00:00",
+  "alpha": 0.1,
+  "val_rows": 26483,
+  "test_rows": 26502,
+  "gru": {
+    "run_tag": "gru_h64_l1_n48_d0.1_s42",
+    "seq_len": 48,
+    "config": {
+      "seq_len": 48,
+      "cell": "gru",
+      "hidden": 64,
+      "layers": 1,
+      "dropout": 0.1,
+      "lr": 0.001,
+      "weight_decay": 0.0,
+      "batch": 256,
+      "epochs": 60,
+      "patience": 6,
+      "seed": 42,
+      "sanity": false,
+      "no_test": false,
+      "path": "data/processed/flowcast_features.parquet",
+      "tag": "gru_h64_l1_n48_d0.1_s42"
+    }
+  },
+  "congestion_classes": [
+    "Free-flow",
+    "Heavy",
+    "Moderate",
+    "Severe"
+  ],
+  "accident_threshold": 0.5738605856895447,
+  "python": "3.13.9",
+  "torch": "2.15.0+cpu",
+  "pandas": "3.1.1"
+}

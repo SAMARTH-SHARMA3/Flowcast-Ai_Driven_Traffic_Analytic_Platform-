@@ -11,3 +11,5 @@ matplotlib==3.11.2
 seaborn==0.13.2
 ipykernel==7.4.0
 torch==2.15.0
+streamlit==1.68.0
+plotly==7.2.0

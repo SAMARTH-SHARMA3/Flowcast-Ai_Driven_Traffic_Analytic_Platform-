@@ -1,0 +1,7 @@
+# The dashboard's colours (severity, series, text) were chosen and checked for a light surface.
+# Dark mode would need its own validated palette (planned), so the theme is pinned to light.
+[theme]
+base = "light"
+
+[browser]
+gatherUsageStats = false

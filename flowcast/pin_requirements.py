@@ -15,6 +15,7 @@ from pathlib import Path
 DIRECT = [
     "pandas", "numpy", "scikit-learn", "xgboost", "statsmodels",
     "pyarrow", "joblib", "pyyaml", "matplotlib", "seaborn", "ipykernel", "torch",
+    "streamlit", "plotly",
 ]
 
 lines, missing = [], []
