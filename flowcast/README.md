@@ -19,7 +19,7 @@ sensor windows, January–May 2025 (~178K raw traffic readings).
 | M3 | Feature Engineering | ✅ Complete |
 | M4 | EDA & Reporting | ✅ Complete |
 | M5 | Classical ML Engine | ✅ Complete |
-| M6 | Deep Learning (GRU) | 🟡 Volume model complete; multi-task congestion head pending |
+| M6 | Deep Learning (GRU) | ✅ Complete (volume GRU beats XGBoost; multi-task congestion head built, target not met) |
 | M7 | Dashboard | ⏳ Not started |
 
 ### PRD target scoreboard (M5, test set)
@@ -27,7 +27,7 @@ sensor windows, January–May 2025 (~178K raw traffic readings).
 | Target | PRD target | Best result | Status |
 |---|---|---|---|
 | Volume (MAPE) | ≤ 12% | 9.98% (XGBoost) | ✅ Met |
-| Congestion (macro-F1) | ≥ 0.80 | 0.7636 ± 0.0027 (GRU volume forecast, banded); 0.7520 best direct classifier | ❌ Not met |
+| Congestion (macro-F1) | ≥ 0.80 | 0.7657 ± 0.0015 (multi-task GRU volume output, banded) and 0.7636 ± 0.0027 (single-task GRU, banded); 0.7560 ± 0.0025 multi-task class head; 0.7520 best classical classifier | ❌ Not met |
 | Accident risk (ROC-AUC) | ≥ 0.75 | 0.6288 (XGBoost) | ❌ Not met |
 | Travel time (RMSE) | none set | 1.09 (XGBoost) | n/a |
 | DL vs ML, volume RMSE | below best classical (61.99) | 57.36 ± 0.86 (GRU, 5 seeds; all 5 below 61.99) | ✅ Met |
@@ -132,6 +132,7 @@ src/dl_search.py                     staged hyperparameter search (validation on
 src/dl_seeds.py                      five-seed evaluation of the selected config
 src/dl_congestion_band.py            congestion macro-F1 from the banded GRU forecast
 src/export_dl_model.py               exports models/volume_gru_model.pt + model card
+src/dl_multitask.py                  multi-task GRU: volume + congestion head (sanity, search, select, seeds, summary)
 reports/dl_benchmark.md              M6 results, search table, classical-vs-deep benchmark
 reports/pipeline_run.log             output of the last run_pipeline.py run
 ```
@@ -841,18 +842,47 @@ and 0.7520 for the selected Random Forest classifier; the oracle is 0.9934. A
 A rough extrapolation from three points suggests about half the current error
 would be needed for 0.80 (an illustration, not a tested result). Target not met.
 
+### Multi-task congestion head (PRD 12.1)
+`src/dl_multitask.py` puts a second head on the same GRU trunk: a 4-class
+congestion output trained with class-weighted cross-entropy (inverse training
+frequency, fitted on train rows only) alongside the volume head. Loss =
+MSE(volume) + λ · CE(congestion). Everything else (windows, split, scaling,
+optimiser, test rows) is unchanged. Rules were fixed before any run: λ chosen on
+validation only from {0.1, 0.3, 1.0}; a λ qualifies only if validation volume RMSE
+stays within 1% of the single-task model's (54.97, limit 55.52); among
+qualifying values the best validation macro-F1 wins; the test set is scored once
+per final run. λ = 0.3 had the best head F1 but cost 1.8% of volume RMSE and was
+excluded; **λ = 0.1** was selected (volume cost 0.4%).
+
+| Test, 5 seeds (mean ± std) | Multi-task GRU, λ = 0.1 | Reference |
+|---|---|---|
+| Volume RMSE | 56.99 ± 0.18 | single-task GRU 57.35 (same seeds); XGBoost 61.99 |
+| Congestion macro-F1, class head | **0.7560 ± 0.0025** | Random Forest 0.7520; PRD target 0.80 |
+| Congestion macro-F1, banding the network's own volume | 0.7657 ± 0.0015 | single-task banded 0.7636 ± 0.0027 |
+
+The head does not reach 0.80 (short by 0.044) and beats the Random Forest only
+slightly (+0.004, about 1.5 seed standard deviations). Adding it did not hurt
+volume. On every seed the class head scores below banding the same network's
+volume output, a plausible sign that the label, being a deterministic V/C band
+of next volume, is better reached by forecasting volume and thresholding it
+(an untested explanation). The oracle that bands the true volume scores 0.9934,
+so the shortfall is forecast error near the band boundaries, not label noise.
+These stages are run by hand (`--stage sanity | search | select | seeds |
+summary`, about 3 hours in total) and are not yet part of `run_pipeline.py`.
+
 ### Not done
-Multi-task congestion head (PRD 12.1), Bidirectional LSTM and TCN comparisons, an
-LSTM run (supported by `--cell lstm`), travel-time and accident sequence models,
-and an uncertainty estimate (FR-11).
+Bidirectional LSTM and TCN comparisons, an LSTM run (supported by
+`--cell lstm`), travel-time and accident sequence models, multi-task variants
+beyond one head at three loss weights, and an uncertainty estimate (FR-11).
 
 ---
 
 ## Roadmap
 
-- **M6 (remaining):** multi-task congestion head (cross-entropy on the four
-  classes) as a time-boxed experiment, to see whether it beats the banded
-  forecast's macro-F1.
-- **M7 — Dashboard:** Streamlit app consuming the exported models, plus
-  the inference helper that runs the M3 feature step on new data.
-- **Open:** FR-11 confidence estimate.
+- **M6 (housekeeping):** add the multi-task stages to `run_pipeline.py`.
+- **M7 — Dashboard:** Streamlit app reading precomputed tables from one build
+  script (predictions, metrics, importances, analytics aggregates), with
+  split-conformal intervals plus class probabilities as the FR-11 confidence
+  estimate, then the upload/predict module (which needs an inference helper that
+  runs the M3 feature step and the window builder on new data).
+- **Open:** FR-11 confidence estimate (planned inside M7, as above).
