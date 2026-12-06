@@ -111,7 +111,7 @@ def train(data: sq.SequenceData, args) -> tuple[nn.Module, dict]:
     sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, factor=0.5, patience=2)
     rng = np.random.default_rng(args.seed)
     hist = {"train": [], "val": [], "lr": []}
-    best, best_state, bad = float("inf"), None, 0
+    best, best_state, best_ep, bad = float("inf"), None, 0, 0
     n_par = sum(p.numel() for p in model.parameters())
     print(f"{args.cell.upper()} hidden={args.hidden} layers={args.layers} dropout={args.dropout} "
           f"lr={args.lr} batch={args.batch} N={args.seq_len} params={n_par:,}")
@@ -134,7 +134,7 @@ def train(data: sq.SequenceData, args) -> tuple[nn.Module, dict]:
         va_rmse = np.sqrt(va_loss) * data.y_std
         flag = ""
         if va_loss < best - 1e-5:
-            best, best_state, bad, flag = va_loss, copy.deepcopy(model.state_dict()), 0, " *"
+            best, best_state, best_ep, bad, flag = va_loss, copy.deepcopy(model.state_dict()), epoch, 0, " *"
         else:
             bad += 1
         print(f"  epoch {epoch:>3}  train {tr_loss:.4f}  val {va_loss:.4f} "
@@ -144,7 +144,7 @@ def train(data: sq.SequenceData, args) -> tuple[nn.Module, dict]:
             break
     model.load_state_dict(best_state)                      # restore best weights
     hist["best_val_loss"] = best
-    hist["best_epoch"] = int(np.argmin(hist["val"])) + 1
+    hist["best_epoch"] = best_ep          # epoch of the weights actually restored
     return model, hist
 
 

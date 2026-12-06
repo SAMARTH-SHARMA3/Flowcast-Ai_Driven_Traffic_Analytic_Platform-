@@ -9,7 +9,8 @@ Usage (from the repo root, with the project venv active):
     python run_pipeline.py --dry-run        # print commands, run nothing
     python run_pipeline.py --only export    # one stage
     python run_pipeline.py --from train_xgb_vol   # resume from a stage
-    python run_pipeline.py --group data     # data | volume | travel_time | congestion | accident | cv | export
+    python run_pipeline.py --group data     # data | volume | travel_time | congestion | accident | cv | export | dl | dl_search
+    python run_pipeline.py --include-search # also rerun the ~3 h GRU hyperparameter search
     python run_pipeline.py --skip svm_clf cv_volume
     python run_pipeline.py --keep-going     # do not stop at the first failure
 
@@ -60,7 +61,16 @@ STAGES = [
     ("cv_congestion",   "cv",          "src/cv_stability.py",             ["--task", "congestion"]),
     # --- export winners ---
     ("export",          "export",      "src/export_models.py",            []),
+    # --- M6 deep learning (GRU volume forecaster) ---
+    ("seq_check",       "dl",          "src/sequences.py",                []),
+    ("dl_search",       "dl_search",   "src/dl_search.py",                []),   # optional, ~3 h
+    ("dl_seeds",        "dl",          "src/dl_seeds.py",                 []),   # ~2 h
+    ("dl_congestion",   "dl",          "src/dl_congestion_band.py",       []),
+    ("export_dl",       "dl",          "src/export_dl_model.py",          []),
 ]
+
+# Left out of a plain `python run_pipeline.py`; run with --group dl_search or --include-search.
+OPTIONAL_GROUPS = {"dl_search"}
 
 
 def cmd_for(script: str, extra: list[str]) -> list[str]:
@@ -85,6 +95,8 @@ def select(args) -> list[tuple]:
         chosen = [s for s in chosen if names.index(s[0]) >= idx]
     if args.skip:
         chosen = [s for s in chosen if s[0] not in args.skip]
+    if not (args.group or args.only or args.include_search):
+        chosen = [s for s in chosen if s[1] not in OPTIONAL_GROUPS]
     return chosen
 
 
@@ -96,13 +108,16 @@ def main() -> int:
     p.add_argument("--from", dest="start", metavar="STAGE", help="start at this stage")
     p.add_argument("--group", help="run one group of stages")
     p.add_argument("--skip", nargs="+", metavar="STAGE", help="skip these stages")
+    p.add_argument("--include-search", action="store_true",
+                   help="also run the optional GRU hyperparameter search (~3 h)")
     p.add_argument("--keep-going", action="store_true", help="continue after a failed stage")
     args = p.parse_args()
 
     if args.list:
         print(f"{'stage':<16}{'group':<13}command")
         for name, group, script, extra in STAGES:
-            print(f"{name:<16}{group:<13}{script} {' '.join(extra)}".rstrip())
+            note = "   (optional)" if group in OPTIONAL_GROUPS else ""
+            print(f"{name:<16}{group:<13}{script} {' '.join(extra)}{note}".rstrip())
         return 0
 
     stages = select(args)

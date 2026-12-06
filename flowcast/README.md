@@ -19,7 +19,7 @@ sensor windows, January–May 2025 (~178K raw traffic readings).
 | M3 | Feature Engineering | ✅ Complete |
 | M4 | EDA & Reporting | ✅ Complete |
 | M5 | Classical ML Engine | ✅ Complete |
-| M6 | Deep Learning (LSTM/GRU) | ⏳ Not started |
+| M6 | Deep Learning (GRU) | 🟡 Volume model complete; multi-task congestion head pending |
 | M7 | Dashboard | ⏳ Not started |
 
 ### PRD target scoreboard (M5, test set)
@@ -27,12 +27,14 @@ sensor windows, January–May 2025 (~178K raw traffic readings).
 | Target | PRD target | Best result | Status |
 |---|---|---|---|
 | Volume (MAPE) | ≤ 12% | 9.98% (XGBoost) | ✅ Met |
-| Congestion (macro-F1) | ≥ 0.80 | 0.7520 (Random Forest, selected) | ❌ Not met |
+| Congestion (macro-F1) | ≥ 0.80 | 0.7636 ± 0.0027 (GRU volume forecast, banded); 0.7520 best direct classifier | ❌ Not met |
 | Accident risk (ROC-AUC) | ≥ 0.75 | 0.6288 (XGBoost) | ❌ Not met |
 | Travel time (RMSE) | none set | 1.09 (XGBoost) | n/a |
+| DL vs ML, volume RMSE | below best classical (61.99) | 57.36 ± 0.86 (GRU, 5 seeds; all 5 below 61.99) | ✅ Met |
 
 The two misses are analysed, with evidence, in
-[`reports/model_selection.md`](reports/model_selection.md) and in the M5
+[`reports/model_selection.md`](reports/model_selection.md) (M5) and
+[`reports/dl_benchmark.md`](reports/dl_benchmark.md) (M6), and in the
 sections below.
 
 ---
@@ -40,10 +42,13 @@ sections below.
 ## Getting Started
 
 ### Prerequisites
-- Python 3.12 or 3.13 recommended. `pyarrow==21.0.0` failed to build on
-  Python 3.15 (no prebuilt wheel). *(TODO: replace with the exact version
-  your `.venv` uses — run `python --version` inside it.)*
+- Python 3.13 (all results were produced on 3.13.9; `requirements.txt`
+  is pinned from that environment). `pyarrow==21.0.0` failed to build on
+  Python 3.15, which has no prebuilt wheel, so use 3.13.
 - pip
+- Deep learning uses PyTorch (CPU build is enough; no GPU is used). It is
+  listed in `requirements.txt`; if pip cannot find the pinned CPU build, install
+  PyTorch following pytorch.org for your platform and keep the other pins.
 
 ### Setup
 ```bash
@@ -71,7 +76,14 @@ python run_pipeline.py --group export          # data | volume | travel_time | c
 python run_pipeline.py --from train_xgb_vol    # resume from a stage
 python run_pipeline.py --only clean features
 python run_pipeline.py --keep-going            # do not stop at the first failure
+python run_pipeline.py --group dl              # M6: window check, 5 seeds, congestion banding, export
+python run_pipeline.py --include-search        # also rerun the ~3 h GRU hyperparameter search
 ```
+The plain `python run_pipeline.py` runs M1–M5 and the M6 final-model stages
+(about 65 minutes for M1–M5, plus about 2 hours for the five GRU seeds). The
+hyperparameter search is optional because it takes about 3 hours; finished GRU
+runs are skipped, so delete the matching `reports/dl_run_*.json` files to force
+retraining.
 Each stage runs as its own process with the same Python interpreter, and
 all output is appended to `reports/pipeline_run.log`. A failed stage stops
 the run and prints the exact `--from` command to resume.
@@ -114,6 +126,13 @@ src/export_models.py                 fits winners, saves + reload-checks them
 models/<task>_model.joblib           model + scaler + feature list
 models/<task>_model_card.md          per-model card
 reports/model_selection.md           M5 results and selection write-up
+src/sequences.py                     M6 gap-aware window builder + alignment checks
+src/dl_model.py                      GRU/LSTM volume forecaster (training, early stopping)
+src/dl_search.py                     staged hyperparameter search (validation only)
+src/dl_seeds.py                      five-seed evaluation of the selected config
+src/dl_congestion_band.py            congestion macro-F1 from the banded GRU forecast
+src/export_dl_model.py               exports models/volume_gru_model.pt + model card
+reports/dl_benchmark.md              M6 results, search table, classical-vs-deep benchmark
 reports/pipeline_run.log             output of the last run_pipeline.py run
 ```
 
@@ -651,8 +670,9 @@ volume, divide by 0.5 × road capacity, apply the bands):
 
 Forecast-then-band matches the direct classifiers, and errors
 concentrate in the narrow Heavy band (V/C 0.8–1.0). Reaching 0.80
-therefore needs a materially better volume forecast, which is the goal
-of M6.
+therefore needs a materially better volume forecast. M6 tested this: the GRU
+forecast, banded the same way, scores macro-F1 0.7636 ± 0.0027 (see M6), a real
+but small gain, so the target remains unmet.
 
 ### Accident Risk (FR-08)
 
@@ -737,16 +757,102 @@ inference time.
   roads are untested.
 - Accident-risk metrics rest on 260 test positives and are noisy.
 - Congestion and accident-risk PRD targets are not met (analysed above).
+- Time-grid gaps: 2.5% of half-hour windows are absent from the sensor log, so
+  row-order lags, rolling features and next-window targets span longer than
+  their names say around gaps (`lag_48` is exactly 24 h back for 27.6% of test
+  rows; 682 test targets, 2.6%, are 60–90 min ahead). Measured, not corrected;
+  details and numbers in the M6 section.
 - FR-11 (confidence estimate, *Should*) is not yet implemented.
+
+---
+
+## M6 — Deep Learning (GRU volume forecaster)
+
+Full write-up, with the search table and per-seed results:
+[`reports/dl_benchmark.md`](reports/dl_benchmark.md). Model card:
+`models/volume_gru_model_card.md`.
+
+### Design
+A GRU (hidden 64, one layer, dropout before the dense head) reads the previous
+48 half-hour windows (24 h) of one road and predicts the next window's volume.
+Road identity enters through an 8-dimensional embedding joined to the final
+hidden state. Weights are randomly initialised and trained from scratch (no
+pre-trained weights). The per-step features follow M5's rules for the volume
+target (same exclusions) minus the lag and rolling columns, which the network
+learns from the window. Scaling follows PRD section 10: min-max for bounded
+columns, z-score for the rest, fitted on training rows only.
+
+### Time-grid gaps (found while building the windows)
+About 2.5% of half-hour windows (4,499 of 181,200) are absent from the sensor
+log, so about 70% of 48-step windows contain one. M5's lag, rolling and
+next-window features work on row order, so around a gap they span longer than
+their names say: `lag_48` is exactly 24 h back for only 27.6% of test rows, and
+682 test targets (2.6%) are 60–90 minutes ahead, where XGBoost's volume MAPE is
+14.63% against 9.98% overall (about 0.12 points pessimistic overall). No leakage:
+every affected feature still uses past rows only. This was measured
+(`src/check_gap_impact.py`) and documented and M5 was not rerun. For M6 each road
+is placed on the full 30-minute grid; a missing window is carried forward from the
+last real reading and flagged by an `observed` input channel, so no samples are
+dropped.
+
+### Leakage guards and checks
+`src/sequences.py` asserts, on the real data: the test samples are exactly M5's
+26,502 rows; every window ends at its own timestamp and never looks ahead; each
+window holds one road; observed steps equal the raw reading; each target is the
+volume of the next recorded window; scaler statistics come only from training
+rows. The check was shown to catch an injected one-step forward leak, and a
+sample with a 60-minute-ahead target was verified by hand against the parquet.
+A tiny-set overfit test (scaled MSE 0.61 → 0.0000) and the persistence baseline
+(reproducing M5's RMSE 107.40, MAPE 16.73% on the windows) confirm the model
+and pipeline before any tuning.
+
+### Training and search
+MSE loss, Adam, mini-batches, gradient clipping, learning-rate reduction on
+plateau, early stopping on validation loss with best weights restored. 14
+configurations were searched on validation only (sequence length, hidden size,
+layers, dropout, learning rate, batch size, varied one at a time); the test
+slice was not scored during the search. The optimum is flat: validation RMSE
+spans 54.97–56.21, the top five lie within 0.35, and sequence length, depth and
+width barely matter. The pre-declared rule (lowest validation RMSE) selected
+dropout 0.1, a 0.12 margin over the default that is within seed noise.
+
+### Result (volume, test set, same 26,502 rows as M5)
+
+| Model | RMSE | MAE | MAPE | R² |
+|---|---|---|---|---|
+| Persistence | 107.40 | 73.38 | 16.73% | 0.8611 |
+| XGBoost (best classical) | 61.99 | 41.81 | 9.98% | 0.9537 |
+| **GRU, 5 seeds (mean ± std)** | **57.36 ± 0.86** | **38.83 ± 0.65** | **9.35 ± 0.24%** | **0.960 ± 0.001** |
+
+All five seeds beat XGBoost on RMSE and MAPE; RMSE is 7.5% lower on average, so
+the PRD's deep-vs-classical criterion is met. The deployed model is the seed
+with the lowest validation RMSE (seed 42, test RMSE 56.70); the five-seed mean
+is the fair estimate of expected error. Caveats: one three-week test window; the
+GRU reads 48 raw steps while XGBoost reads engineered lag/rolling features, so
+the comparison is not like for like; two of the seeds appear to stop early
+(patience 6), which a longer patience might help (untested).
+
+### Congestion from the GRU forecast
+Banding the GRU's volume forecast with the same V/C rule as M5 gives congestion
+macro-F1 **0.7636 ± 0.0027** (5 seeds) against 0.7568 for XGBoost's banded forecast
+and 0.7520 for the selected Random Forest classifier; the oracle is 0.9934. A
+7.5% RMSE improvement bought +0.007 macro-F1: Heavy and Severe (per-class F1
+0.634 and 0.641 for one seed) sit in narrow V/C bands and hold the average down.
+A rough extrapolation from three points suggests about half the current error
+would be needed for 0.80 (an illustration, not a tested result). Target not met.
+
+### Not done
+Multi-task congestion head (PRD 12.1), Bidirectional LSTM and TCN comparisons, an
+LSTM run (supported by `--cell lstm`), travel-time and accident sequence models,
+and an uncertainty estimate (FR-11).
 
 ---
 
 ## Roadmap
 
-- **M6 — Deep Learning:** LSTM and GRU written from scratch, evaluated on
-  the same chronological test window and metrics as M5, benchmarked
-  against the classical models. Also test whether banding the DL volume
-  forecast moves congestion macro-F1 toward 0.80.
+- **M6 (remaining):** multi-task congestion head (cross-entropy on the four
+  classes) as a time-boxed experiment, to see whether it beats the banded
+  forecast's macro-F1.
 - **M7 — Dashboard:** Streamlit app consuming the exported models, plus
   the inference helper that runs the M3 feature step on new data.
 - **Open:** FR-11 confidence estimate.
