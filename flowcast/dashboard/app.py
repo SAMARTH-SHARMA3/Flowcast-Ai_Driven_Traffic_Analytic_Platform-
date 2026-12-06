@@ -60,12 +60,17 @@ def need_data() -> tuple[pd.DataFrame, pd.DataFrame, dict]:
 
 def style(fig: go.Figure, ytitle: str = "", height: int = 380) -> go.Figure:
     fig.update_layout(
-        height=height, margin=dict(l=10, r=10, t=30, b=10), paper_bgcolor=SURFACE,
+        height=height, margin=dict(l=60, r=20, t=40, b=50), paper_bgcolor=SURFACE,
         plot_bgcolor=SURFACE, font=dict(color=INK_2, size=13), hovermode="x unified",
         legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0, font=dict(color=INK)),
         yaxis_title=ytitle)
-    fig.update_xaxes(showgrid=False, linecolor=GRID, ticks="outside", tickcolor=GRID)
-    fig.update_yaxes(gridcolor=GRID, zeroline=False)
+    # automargin lets Plotly grow the margins to fit tick labels and axis titles (without the
+    # Streamlit chart theme nothing else does, and fixed small margins clip the labels)
+    fig.update_xaxes(showgrid=False, linecolor=GRID, ticks="outside", tickcolor=GRID,
+                     automargin=True, tickfont=dict(color=INK_2, size=12),
+                     title_font=dict(color=INK_2, size=13))
+    fig.update_yaxes(gridcolor=GRID, zeroline=False, automargin=True, title_standoff=10,
+                     tickfont=dict(color=INK_2, size=12), title_font=dict(color=INK_2, size=13))
     return fig
 
 
@@ -75,9 +80,10 @@ def badge(label: str) -> str:
             f"<span style='color:{SEVERITY[label]}'>&#9679;</span> {label}</span>")
 
 
-def road_picker(pred: pd.DataFrame, key: str) -> pd.DataFrame:
+def road_picker(pred: pd.DataFrame) -> pd.DataFrame:
+    """One road selector shared by every view, so the choice survives switching views."""
     roads = sorted(pred["road"].unique())
-    pick = st.sidebar.selectbox("Road segment", roads, key=f"road_{key}")
+    pick = st.sidebar.selectbox("Road segment", roads, key="road")
     return pred[pred["road"] == pick]
 
 
@@ -91,12 +97,11 @@ def mape(a, b) -> float:
 
 
 # ------------------------------------------------------------------ view 1: live prediction
-def view_live(pred, cov, meta):
+def view_live(pred, g, cov, meta):
     st.header("Live prediction")
     st.caption("Next-window forecast per segment, with its confidence. This replays the held-out "
                "test period (9-31 May 2025), so the outcome is known and shown for comparison; "
                "it is not a live sensor feed.")
-    g = road_picker(pred, "live")
     stamps = list(g["timestamp"])
     when = st.select_slider("Forecast issued at", options=stamps, value=stamps[-1],
                             format_func=lambda t: pd.Timestamp(t).strftime("%a %d %b %H:%M"))
@@ -139,7 +144,9 @@ def view_live(pred, cov, meta):
         style(fig, height=240).update_layout(hovermode="closest", showlegend=False)
         fig.update_xaxes(range=[0, 1.05], tickformat=".0%")
         fig.update_yaxes(autorange="reversed", showgrid=False)
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(fig, width="stretch", theme=None)
+        st.caption("Random Forest vote shares, not calibrated probabilities: 100% means every "
+                   "tree agreed, not that the outcome is certain.")
     with right:
         st.subheader("What actually happened")
         inside = r["pred_volume_gru_lo"] <= r["y_volume"] <= r["pred_volume_gru_hi"]
@@ -167,16 +174,16 @@ def date_window(g: pd.DataFrame, key: str, default_days: int = 3):
     return g[m]
 
 
-def view_confidence(pred, cov, meta):
+def view_confidence(pred, g, cov, meta):
     st.header("Prediction confidence")
     alpha = meta["alpha"]
     st.caption(f"Split-conformal {1 - alpha:.0%} intervals: per road, the half-width is a quantile of "
                "validation-set errors (the test set is never used to size them). The guarantee "
                "assumes exchangeable data, which a time series only approximates, so coverage is "
                "measured on the test period below.")
-    g = road_picker(pred, "conf")
     label = st.sidebar.radio("Forecast", list(QUANTITIES), key="q_conf")
     col, ycol, unit, colour = QUANTITIES[label]
+    dec = 2 if unit == "minutes" else 0          # whole vehicles, hundredths of a minute
     w = date_window(g, "conf")
 
     fig = go.Figure()
@@ -186,10 +193,12 @@ def view_confidence(pred, cov, meta):
                              line=dict(width=0), fill="tonexty", fillcolor=BAND,
                              name=f"{1 - alpha:.0%} interval", hoverinfo="skip"))
     fig.add_trace(go.Scatter(x=w["target_timestamp"], y=w[col], mode="lines", name="Forecast",
-                             line=dict(color=colour, width=2)))
+                             line=dict(color=colour, width=2),
+                             hovertemplate=f"%{{y:.{dec}f}}<extra>Forecast</extra>"))
     fig.add_trace(go.Scatter(x=w["target_timestamp"], y=w[ycol], mode="lines", name="Actual",
-                             line=dict(color=ACTUAL, width=2, dash="dot")))
-    st.plotly_chart(style(fig, unit), width="stretch")
+                             line=dict(color=ACTUAL, width=2, dash="dot"),
+                             hovertemplate=f"%{{y:.{dec}f}}<extra>Actual</extra>"))
+    st.plotly_chart(style(fig, unit), width="stretch", theme=None)
 
     if len(w):
         inside = ((w[ycol] >= w[f"{col}_lo"]) & (w[ycol] <= w[f"{col}_hi"])).mean()
@@ -202,41 +211,50 @@ def view_confidence(pred, cov, meta):
     k1, k2, k3 = st.columns(3)
     k1.metric("Promised coverage", f"{overall['nominal']:.0%}")
     k2.metric("Measured coverage", f"{overall['empirical']:.1%}")
-    k3.metric("Mean interval width", f"{overall['mean_width']:.1f} {unit.split(' per')[0]}")
+    k3.metric(f"Mean interval width ({unit.replace('per', '/')})", f"{overall['mean_width']:.1f}")
     roads = c[c["scope"] != "all"].sort_values("empirical")
-    fig2 = go.Figure(go.Bar(x=roads["scope"], y=roads["empirical"], marker_color=GRU,
-                            hovertemplate="%{x}: %{y:.1%}<extra></extra>", name="Measured coverage"))
-    fig2.add_hline(y=overall["nominal"], line=dict(color=INK, width=1.5, dash="dash"),
-                   annotation_text=f"promised {overall['nominal']:.0%}",
-                   annotation_position="top right", annotation_font_color=INK)
-    style(fig2, "share of actual values inside the interval", 300).update_layout(
-        hovermode="closest", showlegend=False)
-    fig2.update_yaxes(range=[max(0, roads["empirical"].min() - 0.05), 1.0], tickformat=".0%")
-    st.plotly_chart(fig2, width="stretch")
+    fig2 = go.Figure()
+    fig2.add_hline(y=overall["nominal"], line=dict(color=INK, width=1.5, dash="dash"))
+    fig2.add_trace(go.Scatter(x=roads["scope"], y=roads["empirical"], mode="markers",
+                              name="Measured coverage, per road",
+                              marker=dict(color=colour, size=11, line=dict(color=SURFACE, width=2)),
+                              hovertemplate="%{x}: %{y:.1%}<extra></extra>"))
+    fig2.add_trace(go.Scatter(x=[None], y=[None], mode="lines", name=f"Promised {overall['nominal']:.0%}",
+                              line=dict(color=INK, width=1.5, dash="dash")))
+    style(fig2, "share of actual values inside the interval", 300).update_layout(hovermode="closest")
+    lo = min(float(roads["empirical"].min()), float(overall["nominal"])) - 0.02
+    fig2.update_yaxes(range=[lo, max(1.0, float(roads["empirical"].max()) + 0.02)], tickformat=".0%")
+    st.plotly_chart(fig2, width="stretch", theme=None)
+    st.caption("Each dot is one road, sorted from lowest to highest coverage. The axis is zoomed "
+               "to the data range, not drawn from zero.")
     with st.expander("Show the data table"):
-        st.dataframe(w[["timestamp", "target_timestamp", col, f"{col}_lo", f"{col}_hi", ycol]]
-                     .rename(columns={"timestamp": "issued at"}), width="stretch")
+        t = w[["timestamp", "target_timestamp", col, f"{col}_lo", f"{col}_hi", ycol]].copy()
+        nums = [col, f"{col}_lo", f"{col}_hi", ycol]
+        t[nums] = t[nums].round(dec)
+        st.dataframe(t.rename(columns={"timestamp": "issued at"}), width="stretch")
 
 
 # ------------------------------------------------------------------ view 3: forecast overlay
-def view_forecast(pred, cov, meta):
+def view_forecast(pred, g, cov, meta):
     st.header("Forecast visualisation")
     st.caption("Predicted against actual next-window volume over the chosen period, for the GRU "
                "(the better model) and XGBoost (the best classical model).")
-    g = road_picker(pred, "fc")
     w = date_window(g, "fc")
     show = st.sidebar.multiselect("Series", ["GRU", "XGBoost"], default=["GRU", "XGBoost"])
 
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=w["target_timestamp"], y=w["y_volume"], mode="lines", name="Actual",
-                             line=dict(color=ACTUAL, width=2, dash="dot")))
+                             line=dict(color=ACTUAL, width=2, dash="dot"),
+                             hovertemplate="%{y:.0f}<extra>Actual</extra>"))
     if "GRU" in show:
         fig.add_trace(go.Scatter(x=w["target_timestamp"], y=w["pred_volume_gru"], mode="lines",
-                                 name="GRU", line=dict(color=GRU, width=2)))
+                                 name="GRU", line=dict(color=GRU, width=2),
+                                 hovertemplate="%{y:.0f}<extra>GRU</extra>"))
     if "XGBoost" in show:
         fig.add_trace(go.Scatter(x=w["target_timestamp"], y=w["pred_volume_xgb"], mode="lines",
-                                 name="XGBoost", line=dict(color=XGB, width=2)))
-    st.plotly_chart(style(fig, "vehicles per 30 min"), width="stretch")
+                                 name="XGBoost", line=dict(color=XGB, width=2),
+                                 hovertemplate="%{y:.0f}<extra>XGBoost</extra>"))
+    st.plotly_chart(style(fig, "vehicles per 30 min"), width="stretch", theme=None)
 
     st.subheader("Error over the period shown")
     if len(w) < 2:
@@ -248,7 +266,7 @@ def view_forecast(pred, cov, meta):
                      "MAPE % (this view)": mape(w["y_volume"], w[c]),
                      "RMSE (all test rows)": rmse(pred["y_volume"], pred[c]),
                      "MAPE % (all test rows)": mape(pred["y_volume"], pred[c])})
-    st.dataframe(pd.DataFrame(rows).round(2), hide_index=True)
+    st.table(pd.DataFrame(rows).set_index("Model").style.format("{:.2f}"))
     st.caption("'All test rows' covers the 26,502 rows of all 25 roads (one trained model per "
                "family; the GRU shown is seed 42, the five-seed mean RMSE is in the M6 report).")
 
@@ -265,7 +283,7 @@ def view_forecast(pred, cov, meta):
                               line=dict(color=INK, width=1.5, dash="dash")))
     style(fig2, "predicted", 420).update_layout(hovermode="closest")
     fig2.update_xaxes(title_text="actual")
-    st.plotly_chart(fig2, width="stretch")
+    st.plotly_chart(fig2, width="stretch", theme=None)
     st.caption("A random sample of 6,000 of the 26,502 test rows.")
     with st.expander("Show the data table"):
         t = w[["timestamp", "target_timestamp", "y_volume", "pred_volume_gru", "pred_volume_xgb"]].copy()
@@ -284,8 +302,9 @@ def main() -> None:
     st.sidebar.title("FlowCast")
     st.sidebar.caption("Northline Corridor - traffic forecasts")
     view = st.sidebar.radio("View", list(VIEWS), key="view")
+    g = road_picker(pred)
     st.sidebar.divider()
-    VIEWS[view](pred, cov, meta)
+    VIEWS[view](pred, g, cov, meta)
     st.sidebar.divider()
     st.sidebar.caption(f"Test period {pred['timestamp'].min():%d %b} - {pred['timestamp'].max():%d %b %Y}"
                        f" - built {meta['built_at'][:16].replace('T', ' ')} UTC")
