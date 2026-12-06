@@ -1,0 +1,35 @@
+{
+  "config": {
+    "seq_len": 48,
+    "cell": "gru",
+    "hidden": 64,
+    "layers": 1,
+    "dropout": 0.2,
+    "lr": 0.003,
+    "weight_decay": 0.0,
+    "batch": 256,
+    "epochs": 40,
+    "patience": 6,
+    "seed": 42,
+    "sanity": false,
+    "no_test": true,
+    "path": "data/processed/flowcast_features.parquet",
+    "tag": "gru_h64_l1_n48_lr0.003"
+  },
+  "best_epoch": 33,
+  "val": {
+    "all": {
+      "rmse": 55.47341365278691,
+      "mae": 37.49673943594675,
+      "mape": 9.137613303238556,
+      "r2": 0.9602280260754137
+    },
+    "next_ok": {
+      "rmse": 53.96958553380742,
+      "mae": 36.71704254315913,
+      "mape": 8.970179310764037,
+      "r2": 0.9623257166015555
+    }
+  },
+  "test": null
+}

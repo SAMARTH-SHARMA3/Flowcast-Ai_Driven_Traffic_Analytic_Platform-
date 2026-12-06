@@ -12,6 +12,7 @@
     "patience": 6,
     "seed": 42,
     "sanity": false,
+    "no_test": false,
     "path": "data/processed/flowcast_features.parquet",
     "tag": ""
   },
