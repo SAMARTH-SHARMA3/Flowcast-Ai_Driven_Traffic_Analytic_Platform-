@@ -1,10 +1,12 @@
-"""FlowCast dashboard (M7) - views 1-3: Live prediction, Prediction confidence, Forecast visualisation.
+"""FlowCast dashboard (M7) - all nine required views (PRD 14.1).
 
-This app only READS files written by src/build_dashboard_data.py (PRD 14: it never loads a
-model or retrains). Every number on screen is a model output or an aggregate of one.
+This app only READS files written by src/build_dashboard_data.py and src/build_analytics_data.py
+(PRD 14: it never loads a model or retrains). Every number on screen is a model output or an
+aggregate of one.
 
 Run (from flowcast/):
-    python src/build_dashboard_data.py      # once, or after any model change
+    python src/build_dashboard_data.py      # predictions + confidence
+    python src/build_analytics_data.py      # history, heatmap, comparison, importances, weather
     streamlit run dashboard/app.py
 
 Important framing: the app replays the held-out TEST period (2025-05-09 to 2025-05-31). It is a
@@ -19,6 +21,7 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from plotly.subplots import make_subplots
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "dashboard"
@@ -29,6 +32,9 @@ ORDER = ["Free-flow", "Moderate", "Heavy", "Severe"]
 SEVERITY = {"Free-flow": "#0aac23", "Moderate": "#fbb315", "Heavy": "#f18a59", "Severe": "#dc3c3d"}
 INK, INK_2, GRID, SURFACE = "#191919", "#666666", "#e6e6e6", "#ffffff"
 ACTUAL, GRU, XGB = INK, "#257de0", "#f47230"
+SLATE = "#4d5a6a"                      # single-series aggregates that belong to no model
+WEEKDAY, WEEKEND = "#6a4ce2", "#00b894"  # categorical slots 7 and 3 (validated as a pair)
+TARGETS = {"mape": 12.0, "macro_f1": 0.80, "roc_auc": 0.75}   # PRD 3.3
 BAND = "rgba(37,125,224,0.16)"
 
 QUANTITIES = {  # label -> (prediction column, actual column, unit, series colour)
@@ -48,6 +54,27 @@ def load():
     meta = json.loads((DATA / "meta.json").read_text())
     pred["road"] = pred["road_id"] + " - " + pred["road_name"].astype(str)
     return pred.sort_values(["road_id", "timestamp"]).reset_index(drop=True), cov, meta
+
+
+@st.cache_data(show_spinner=False)
+def read_table(name: str):
+    f = DATA / f"{name}.parquet"
+    return pd.read_parquet(f) if f.exists() else None
+
+
+@st.cache_data(show_spinner=False)
+def read_csv(name: str):
+    f = DATA / name
+    return pd.read_csv(f) if f.exists() else None
+
+
+def need_table(name: str) -> pd.DataFrame:
+    t = read_table(name)
+    if t is None:
+        st.error(f"Missing data/dashboard/{name}.parquet. From the project folder run:  "
+                 "`python src/build_analytics_data.py`")
+        st.stop()
+    return t
 
 
 def need_data() -> tuple[pd.DataFrame, pd.DataFrame, dict]:
@@ -83,7 +110,10 @@ def badge(label: str) -> str:
 def road_picker(pred: pd.DataFrame) -> pd.DataFrame:
     """One road selector shared by every view, so the choice survives switching views."""
     roads = sorted(pred["road"].unique())
+    if "road" not in st.session_state and "road_sel" in st.session_state:
+        st.session_state["road"] = st.session_state["road_sel"]     # restore after a view without it
     pick = st.sidebar.selectbox("Road segment", roads, key="road")
+    st.session_state["road_sel"] = pick
     return pred[pred["road"] == pick]
 
 
@@ -292,9 +322,336 @@ def view_forecast(pred, g, cov, meta):
         st.dataframe(t, width="stretch")
 
 
+# ------------------------------------------------------------------ view: congestion heatmap
+def legend_line() -> str:
+    return "  &nbsp;&nbsp;".join(f"<span style='color:{SEVERITY[c]};font-size:1.1rem'>&#9632;</span> {c}"
+                                 for c in ORDER)
+
+
+def view_heatmap(pred, g, cov, meta):
+    st.header("Congestion heatmap")
+    st.caption("Every road segment against every 30-minute window, coloured by congestion class "
+               "(volume-to-capacity band). Blank cells are windows missing from the sensor log.")
+    grid = need_table("congestion_grid")
+    mode = st.sidebar.radio("Show", ["Observed", "Forecast (test period)"], key="hm_mode",
+                            help="Forecast = the Random Forest's one-window-ahead class, shown at "
+                                 "the time it is forecast for. Available for the test period only.")
+    idx = {c: i for i, c in enumerate(ORDER)}
+    if mode == "Observed":
+        times = grid["timestamp"]
+    else:
+        times = pred["target_timestamp"]
+    lo, hi = times.min().date(), times.max().date()
+    start = max(lo, (times.max() - pd.Timedelta(days=1)).date())
+    span = st.sidebar.date_input("Date range", value=(start, hi), min_value=lo, max_value=hi,
+                                 key="hm_dates")
+    a, b = (span if isinstance(span, tuple) and len(span) == 2 else (span[0], span[0]))
+    if mode == "Observed":
+        d = grid[(grid["timestamp"].dt.date >= a) & (grid["timestamp"].dt.date <= b)]
+        piv = d.pivot(index="road_id", columns="timestamp", values="level")
+    else:
+        p = pred[(pred["target_timestamp"].dt.date >= a) & (pred["target_timestamp"].dt.date <= b)]
+        p = p.assign(level=p["pred_congestion"].map(idx))
+        piv = p.pivot(index="road_id", columns="target_timestamp", values="level")
+    if piv.empty:
+        st.info("No windows in this range."); return
+
+    cs = []
+    for i, c in enumerate(ORDER):
+        cs += [[i / 4, SEVERITY[c]], [(i + 1) / 4, SEVERITY[c]]]
+    names = piv.apply(lambda col: col.map(lambda v: ORDER[int(v)] if pd.notna(v) else "no reading"))
+    fig = go.Figure(go.Heatmap(
+        z=piv.values, x=piv.columns, y=list(piv.index), text=names.values, colorscale=cs,
+        zmin=-0.5, zmax=3.5, showscale=False, ygap=1,
+        hovertemplate="%{y}  %{x|%a %d %b %H:%M}<br>%{text}<extra></extra>"))
+    style(fig, "", max(380, 22 * len(piv) + 120)).update_layout(hovermode="closest", showlegend=False)
+    fig.update_yaxes(autorange="reversed", type="category", showgrid=False)
+    st.markdown(legend_line(), unsafe_allow_html=True)
+    st.plotly_chart(fig, width="stretch", theme=None)
+
+    share = ((piv >= 2).sum(axis=1) / piv.notna().sum(axis=1)).sort_values(ascending=False)
+    roads = pred.drop_duplicates("road_id").set_index("road_id")["road_name"]
+    top = pd.DataFrame({"Road": share.index, "Name": roads.reindex(share.index).to_numpy(),
+                        "Share of windows Heavy or Severe": share.to_numpy()}).head(5)
+    st.subheader("Most congested segments in this selection")
+    st.dataframe(top.style.format({"Share of windows Heavy or Severe": "{:.1%}"}), hide_index=True)
+
+
+# ------------------------------------------------------------------ view: road comparison
+def view_compare(pred, g, cov, meta):
+    st.header("Road comparison")
+    st.caption("All 25 segments side by side over the whole period (January to May 2025). "
+               "Roads keep the same order in all three charts.")
+    rc = need_table("road_comparison")
+    metrics = {"Mean volume": "mean_volume", "Mean speed": "mean_speed",
+               "Buffer index (reliability)": "buffer_index"}
+    sort_label = st.sidebar.selectbox("Sort roads by", list(metrics), key="cmp_sort")
+    asc = st.sidebar.checkbox("Ascending", value=False, key="cmp_asc")
+    rc = rc.sort_values(metrics[sort_label], ascending=asc)
+    titles = ["Mean volume (vehicles / 30 min)", "Mean speed (km/h)", "Buffer index (lower = more reliable)"]
+    fig = make_subplots(rows=1, cols=3, shared_yaxes=True, subplot_titles=titles, horizontal_spacing=0.04)
+    for j, (col, fmt) in enumerate((("mean_volume", ".0f"), ("mean_speed", ".1f"), ("buffer_index", ".2f")), 1):
+        fig.add_trace(go.Bar(x=rc[col], y=rc["road_id"], orientation="h", marker_color=SLATE,
+                             customdata=rc["road_name"],
+                             hovertemplate=f"%{{y}} %{{customdata}}<br>%{{x:{fmt}}}<extra></extra>"),
+                      row=1, col=j)
+    style(fig, "", max(520, 24 * len(rc) + 120)).update_layout(showlegend=False, hovermode="closest",
+                                                              margin=dict(l=60, r=20, t=60, b=40))
+    fig.update_yaxes(autorange="reversed", type="category", showgrid=False)
+    fig.update_xaxes(gridcolor=GRID)
+    fig.update_annotations(font=dict(color=INK, size=13))
+    st.plotly_chart(fig, width="stretch", theme=None)
+    st.caption("Buffer index = (95th-percentile travel time - mean travel time) / mean travel time: "
+               "the extra time a traveller should allow to be on time 19 days in 20. "
+               "Bars start at zero.")
+    with st.expander("Show the data table"):
+        t = rc.rename(columns={
+            "road_id": "Road", "road_name": "Name", "road_capacity": "Capacity (veh/h)",
+            "n_windows": "Windows", "mean_volume": "Mean volume", "p95_volume": "95th pct volume",
+            "volume_cv": "Volume variability (CV)", "mean_speed": "Mean speed", "mean_vc": "Mean V/C",
+            "share_heavy_severe": "Share Heavy/Severe", "travel_time_mean": "Mean travel time (min)",
+            "travel_time_p95": "95th pct travel time (min)", "buffer_index": "Buffer index",
+            "gru_rmse_test": "GRU test RMSE", "gru_mape_test": "GRU test MAPE %"})
+        st.dataframe(t.style.format({c: "{:.2f}" for c in t.columns if t[c].dtype.kind == "f"})
+                     .format({"Share Heavy/Severe": "{:.1%}"}), hide_index=True)
+
+
+# ------------------------------------------------------------------ view: historical trends
+def view_trends(pred, g, cov, meta):
+    rid, name = g["road_id"].iloc[0], g["road_name"].iloc[0]
+    st.header("Historical trends")
+    st.caption(f"{rid} - {name}. Peak-hour patterns and the day-by-day trend, January to May 2025.")
+    hp = need_table("hourly_profile")
+    hp = hp[hp["road_id"] == rid]
+    dt = need_table("daily_trend")
+    dt = dt[dt["road_id"] == rid]
+
+    def profile(col, ytitle):
+        fig = go.Figure()
+        for wk, label, colour in ((0, "Weekday", WEEKDAY), (1, "Weekend", WEEKEND)):
+            x = hp[hp["is_weekend"] == wk].sort_values("hour")
+            fig.add_trace(go.Scatter(x=x["hour"], y=x[col], mode="lines", name=label,
+                                     line=dict(color=colour, width=2),
+                                     hovertemplate="%{y:.1f}<extra>" + label + "</extra>"))
+        style(fig, ytitle, 320).update_layout(hovermode="x unified")
+        fig.update_xaxes(tickmode="array", tickvals=list(range(0, 24, 3)),
+                         ticktext=[f"{h:02d}:00" for h in range(0, 24, 3)], title_text="hour of day")
+        return fig
+
+    c1, c2 = st.columns(2)
+    with c1:
+        st.subheader("Volume through the day")
+        st.plotly_chart(profile("mean_volume", "mean vehicles / 30 min"), width="stretch", theme=None)
+    with c2:
+        st.subheader("Speed through the day")
+        st.plotly_chart(profile("mean_speed", "mean speed (km/h)"), width="stretch", theme=None)
+    for wk, label in ((0, "Weekday"), (1, "Weekend")):
+        x = hp[hp["is_weekend"] == wk]
+        if len(x):
+            r = x.loc[x["mean_volume"].idxmax()]
+            slow = x.loc[x["mean_speed"].idxmin()]
+            st.markdown(f"**{label}:** volume peaks at **{int(r['hour']):02d}:00** "
+                        f"({r['mean_volume']:.0f} vehicles per 30 min); speed is lowest at "
+                        f"**{int(slow['hour']):02d}:00** ({slow['mean_speed']:.1f} km/h).")
+
+    st.subheader("Day by day")
+    d1, d2 = st.columns(2)
+    for colbox, col, ytitle, colour in ((d1, "mean_volume", "mean vehicles / 30 min", SLATE),
+                                         (d2, "mean_speed", "mean speed (km/h)", SLATE)):
+        with colbox:
+            fig = go.Figure(go.Scatter(x=dt["date"], y=dt[col], mode="lines", name=ytitle,
+                                       line=dict(color=colour, width=2),
+                                       hovertemplate="%{y:.1f}<extra></extra>"))
+            style(fig, ytitle, 300).update_layout(showlegend=False)
+            st.plotly_chart(fig, width="stretch", theme=None)
+    st.caption("Daily values are the mean per recorded 30-minute window, so days with sensor gaps "
+               "stay comparable.")
+    with st.expander("Show the data table"):
+        t = hp.sort_values(["is_weekend", "hour"]).rename(columns={"is_weekend": "weekend"})
+        st.dataframe(t.style.format({"mean_volume": "{:.1f}", "mean_speed": "{:.1f}", "mean_vc": "{:.2f}",
+                                     "share_heavy_severe": "{:.1%}"}), hide_index=True)
+
+
+# ------------------------------------------------------------------ view: model performance
+def fmt_pm(series) -> str:
+    return f"{series.mean():.2f} ± {series.std(ddof=1):.2f}"
+
+
+def bar_h(labels, values, colours, target=None, fmt=".2f", height=None, xtitle=""):
+    fig = go.Figure(go.Bar(x=values, y=labels, orientation="h", marker_color=colours,
+                           text=[format(v, fmt) for v in values], textposition="outside",
+                           cliponaxis=False, hovertemplate="%{y}: %{x:" + fmt + "}<extra></extra>"))
+    if target is not None:
+        fig.add_vline(x=target[0], line=dict(color=INK, width=1.5, dash="dash"),
+                      annotation_text=target[1], annotation_position="top", annotation_font_color=INK)
+    style(fig, "", height or 70 + 46 * len(labels)).update_layout(hovermode="closest", showlegend=False)
+    fig.update_yaxes(autorange="reversed", type="category", showgrid=False)
+    fig.update_xaxes(range=[0, max(values) * 1.25], title_text=xtitle, showgrid=True, gridcolor=GRID)
+    return fig
+
+
+def view_models(pred, g, cov, meta):
+    st.header("Model performance")
+    st.caption("Test-period metrics (9-31 May 2025, 26,502 rows). Single-run rows are computed from the "
+               "dashboard's prediction table; five-seed rows come from the M6 result files.")
+    mm = read_csv("model_metrics.csv")
+    if mm is None:
+        st.error("Missing data/dashboard/model_metrics.csv. Run `python src/build_analytics_data.py`.")
+        st.stop()
+    seeds, mt = read_csv("gru_seeds.csv"), read_csv("mt_seeds.csv")
+    val = lambda task, model, metric: float(mm[(mm.task == task) & (mm.model == model) & (mm.metric == metric)]["value"].iloc[0])
+    tabs = st.tabs(["Volume", "Travel time", "Congestion", "Accident risk", "All classical models (M5 report)"])
+
+    with tabs[0]:
+        rows = []
+        for model in ("Persistence (next = now)", "XGBoost", "GRU (seed 42)"):
+            rows.append({"Model": model, **{k: val("Volume", model, k) for k in ("RMSE", "MAE", "MAPE %", "R2")}})
+        t = pd.DataFrame(rows)
+        extra = []
+        if seeds is not None and len(seeds):
+            extra.append({"Model": f"GRU, {len(seeds)} seeds (mean ± std)", "RMSE": fmt_pm(seeds["test_rmse"]),
+                          "MAE": fmt_pm(seeds["test_mae"]), "MAPE %": fmt_pm(seeds["test_mape"]),
+                          "R2": f"{seeds['test_r2'].mean():.3f}"})
+        if mt is not None and len(mt):
+            extra.append({"Model": f"Multi-task GRU, {len(mt)} seeds (mean ± std)", "RMSE": fmt_pm(mt["rmse"]),
+                          "MAE": "-", "MAPE %": fmt_pm(mt["mape"]), "R2": "-"})
+        full = pd.concat([t.astype({c: object for c in t.columns}), pd.DataFrame(extra)], ignore_index=True)
+        full = full.map(lambda v: f"{v:.2f}" if isinstance(v, float) else v)
+        st.dataframe(full, hide_index=True)
+        labels = list(t["Model"]); values = list(t["RMSE"]); cols = [SLATE, XGB, GRU]
+        if seeds is not None and len(seeds):
+            labels.append("GRU, 5-seed mean"); values.append(float(seeds["test_rmse"].mean())); cols.append(GRU)
+        st.plotly_chart(bar_h(labels, values, cols, xtitle="test RMSE (vehicles / 30 min, lower is better)"),
+                        width="stretch", theme=None)
+        x_m, g_m = val("Volume", "XGBoost", "MAPE %"), val("Volume", "GRU (seed 42)", "MAPE %")
+        st.markdown(f"PRD target (MAPE at most {TARGETS['mape']:.0f}%): XGBoost **{x_m:.2f}%**, GRU **{g_m:.2f}%** - "
+                    f"{'met' if max(x_m, g_m) <= TARGETS['mape'] else 'not met'}. "
+                    "PRD deep-vs-classical criterion: the GRU's RMSE should be below XGBoost's "
+                    f"({val('Volume', 'GRU (seed 42)', 'RMSE'):.2f} against {val('Volume', 'XGBoost', 'RMSE'):.2f}).")
+    with tabs[1]:
+        t = pd.DataFrame([{k: val("Travel time", "XGBoost", k) for k in ("RMSE", "MAE", "MAPE %", "R2")}], index=["XGBoost"])
+        st.dataframe(t.style.format("{:.3f}"))
+        st.caption("The PRD sets no numeric target for travel time (minutes).")
+    with tabs[2]:
+        c = mm[(mm.task == "Congestion") & (mm.metric == "Macro-F1")].copy()
+        labels, values = list(c["model"]), list(c["value"])
+        cols = [SLATE if "Persistence" in m else (GRU if "GRU" in m else (XGB if "XGB" in m else SLATE)) for m in labels]
+        if mt is not None and len(mt):
+            labels += [f"Multi-task GRU class head, {len(mt)}-seed mean", f"Multi-task GRU banded, {len(mt)}-seed mean"]
+            values += [float(mt["macro_f1"].mean()), float(mt["macro_f1_band"].mean())]; cols += [GRU, GRU]
+        st.plotly_chart(bar_h(labels, values, cols, target=(TARGETS["macro_f1"], "PRD target 0.80"), fmt=".3f",
+                              xtitle="macro-F1 on the test period (higher is better)"), width="stretch", theme=None)
+        piv = mm[(mm.task == "Congestion") & (~mm.metric.isin(["Macro-F1"]))].pivot(index="model", columns="metric", values="value")
+        piv.insert(0, "Macro-F1", c.set_index("model")["value"])
+        st.dataframe(piv.style.format("{:.3f}"))
+        st.caption("Banded = forecast volume, then the same volume-to-capacity band as the label. "
+                   "No model reaches 0.80; the M5 and M6 reports analyse why.")
+    with tabs[3]:
+        a = mm[mm.task == "Accident"][["metric", "value"]].set_index("metric")
+        st.dataframe(a.style.format("{:.4f}"))
+        auc = float(a.loc["ROC-AUC", "value"])
+        st.markdown(f"ROC-AUC **{auc:.3f}** against the PRD target of {TARGETS['roc_auc']:.2f}: "
+                    f"{'met' if auc >= TARGETS['roc_auc'] else 'not met'}. The signal is weak, so the "
+                    "accident output elsewhere in the dashboard is a low-confidence risk score.")
+    with tabs[4]:
+        f = ROOT / "reports" / "model_selection.md"
+        if f.exists():
+            text = f.read_text(encoding="utf-8")
+            i, j = text.find("## 3."), text.find("## 4.")
+            st.markdown(text[i:j] if 0 <= i < j else text)
+            st.caption("Shown as written in reports/model_selection.md (M5).")
+        else:
+            st.info("reports/model_selection.md not found.")
+
+
+# ------------------------------------------------------------------ view: feature importance
+def view_importance(pred, g, cov, meta):
+    st.header("Feature importance")
+    fi = need_table("feature_importance")
+    tasks = list(dict.fromkeys(fi["task"]))
+    task = st.sidebar.radio("Model", tasks, key="fi_task")
+    top = st.sidebar.slider("Features shown", 5, 30, 15, key="fi_top")
+    sub = fi[fi["task"] == task].nsmallest(top, "rank")
+    st.caption(f"Ranked drivers of the {task} predictions. Measure: {sub['measure'].iloc[0]}, "
+               "scaled so all features sum to 100%.")
+    fig = go.Figure(go.Bar(x=sub["importance"], y=sub["feature"], orientation="h", marker_color=SLATE,
+                           hovertemplate="%{y}: %{x:.1%}<extra></extra>"))
+    style(fig, "", 60 + 30 * len(sub)).update_layout(hovermode="closest", showlegend=False)
+    fig.update_yaxes(autorange="reversed", type="category", showgrid=False)
+    fig.update_xaxes(tickformat=".0%", showgrid=True, gridcolor=GRID, rangemode="tozero")
+    st.plotly_chart(fig, width="stretch", theme=None)
+    st.caption("These are the models' built-in importances. They rank what the model relies on, can favour "
+               "features with many distinct values, and split credit between correlated features (for "
+               "example the current volume and its lags). They show what the model uses, not what causes traffic.")
+    with st.expander("Show the data table"):
+        st.dataframe(sub[["rank", "feature", "importance"]].style.format({"importance": "{:.2%}"}), hide_index=True)
+
+
+# ------------------------------------------------------------------ view: weather vs traffic
+def view_weather(pred, g, cov, meta):
+    st.header("Weather vs traffic")
+    ws, we = need_table("weather_summary"), need_table("weather_error")
+    dim = st.sidebar.radio("Group by", list(dict.fromkeys(ws["dimension"])), key="wx_dim")
+    sub = ws[ws["dimension"] == dim].sort_values("order")
+    st.caption("Volume and speed compared with what is typical for the same road, hour of day and "
+               "weekday-or-weekend, so the daily rush-hour cycle is removed. 0% means typical. "
+               "These are associations in five months of data, not proof that weather causes the change.")
+    labels = [f"{b} (n={n:,})" for b, n in zip(sub["bucket"], sub["n"])]
+    c1, c2 = st.columns(2)
+    for box, col, title in ((c1, "rel_volume", "Volume vs typical"), (c2, "rel_speed", "Speed vs typical")):
+        pct = (sub[col] - 1) * 100
+        fig = go.Figure(go.Bar(x=pct, y=labels, orientation="h", marker_color=SLATE,
+                               text=[f"{v:+.1f}%" for v in pct], textposition="outside", cliponaxis=False,
+                               hovertemplate="%{y}: %{x:+.1f}%<extra></extra>"))
+        style(fig, "", 120 + 52 * len(sub)).update_layout(hovermode="closest", showlegend=False,
+                                                          title=dict(text=title, font=dict(color=INK, size=14)))
+        fig.update_yaxes(autorange="reversed", type="category", showgrid=False)
+        m = max(float(pct.abs().max()), 1.0) * 1.45       # room on both sides for the value labels
+        fig.update_xaxes(ticksuffix="%", zeroline=True, zerolinecolor=INK, gridcolor=GRID, range=[-m, m])
+        with box:
+            st.plotly_chart(fig, width="stretch", theme=None)
+    small = sub[sub["n"] < 1500]
+    if len(small):
+        st.warning("Fewer than 1,500 windows in: " + ", ".join(f"{b} ({n:,})" for b, n in zip(small["bucket"], small["n"]))
+                   + ". Treat these averages with extra care.")
+    with st.expander("Show the data table"):
+        t = sub.rename(columns={"bucket": "Group", "n": "Windows", "mean_volume": "Mean volume",
+                                "mean_speed": "Mean speed (km/h)", "mean_travel_time": "Mean travel time (min)",
+                                "rel_volume": "Volume vs typical", "rel_speed": "Speed vs typical",
+                                "share_heavy_severe": "Share Heavy/Severe"}).drop(columns=["dimension", "order"])
+        st.dataframe(t.style.format({"Mean volume": "{:.1f}", "Mean speed (km/h)": "{:.1f}",
+                                     "Mean travel time (min)": "{:.2f}", "Volume vs typical": "{:.3f}",
+                                     "Speed vs typical": "{:.3f}", "Share Heavy/Severe": "{:.1%}"}), hide_index=True)
+
+    st.subheader("How does the volume forecast behave in each weather condition?")
+    st.caption("Test period only (9-31 May 2025), actual against GRU-predicted next-window volume.")
+    fig = go.Figure()
+    fig.add_trace(go.Bar(x=we["condition"], y=we["mean_actual"], name="Actual mean", marker_color=ACTUAL,
+                         hovertemplate="%{y:.0f}<extra>Actual</extra>"))
+    fig.add_trace(go.Bar(x=we["condition"], y=we["mean_predicted_gru"], name="GRU predicted mean",
+                         marker_color=GRU, hovertemplate="%{y:.0f}<extra>GRU</extra>"))
+    style(fig, "mean vehicles / 30 min", 320).update_layout(barmode="group", hovermode="x unified")
+    st.plotly_chart(fig, width="stretch", theme=None)
+    t = we.rename(columns={"condition": "Condition", "n": "Test windows", "mean_actual": "Mean actual",
+                           "mean_predicted_gru": "Mean GRU predicted", "gru_rmse": "GRU RMSE",
+                           "gru_mape": "GRU MAPE %", "xgb_rmse": "XGBoost RMSE"})
+    st.dataframe(t.style.format({c: "{:.1f}" for c in t.columns if t[c].dtype.kind == "f"})
+                 .format({"Test windows": "{:,}"}), hide_index=True)
+    few = we[we["n"] < 500]
+    if len(few):
+        st.warning("Fewer than 500 test windows in: " + ", ".join(f"{c} ({n:,})" for c, n in zip(few["condition"], few["n"]))
+                   + ". Their error figures are noisy.")
+    st.caption("Error in absolute terms differs by condition partly because volumes differ; compare MAPE. "
+               "Conditions with few test windows give noisy error figures.")
+
+
 # ------------------------------------------------------------------ shell: flat navigation
-VIEWS = {"Live prediction": view_live, "Prediction confidence": view_confidence,
-         "Forecast visualisation": view_forecast}
+VIEWS = {"Congestion heatmap": view_heatmap, "Road comparison": view_compare,
+         "Live prediction": view_live, "Prediction confidence": view_confidence,
+         "Forecast visualisation": view_forecast, "Historical trends": view_trends,
+         "Model performance": view_models, "Feature importance": view_importance,
+         "Weather vs traffic": view_weather}
+ROAD_VIEWS = {"Live prediction", "Prediction confidence", "Forecast visualisation", "Historical trends"}
 
 
 def main() -> None:
@@ -302,7 +659,7 @@ def main() -> None:
     st.sidebar.title("FlowCast")
     st.sidebar.caption("Northline Corridor - traffic forecasts")
     view = st.sidebar.radio("View", list(VIEWS), key="view")
-    g = road_picker(pred)
+    g = road_picker(pred) if view in ROAD_VIEWS else None
     st.sidebar.divider()
     VIEWS[view](pred, g, cov, meta)
     st.sidebar.divider()
